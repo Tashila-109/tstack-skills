@@ -39,23 +39,26 @@ After the source changes, the human reruns the same command.
 
    On Herdr, launch-lead links each new worktree itself.
 4. On T3, read `storageCleanup.worktreeOnMerge` in `~/.t3/userdata/settings.json`.
-   If it is not `true`, tell the human that each merged task's worktree stays on disk until they remove it, and suggest turning on worktree removal on merge in T3's storage settings.
+   If it is not `true`, tell the human that a merge leaves the task's worktree on disk, unless this project's own storage settings say otherwise, and suggest turning on worktree removal on merge in T3's storage settings.
 
 ## 3. Find what can run
 
 **On T3**, where the `t3-code` tools are available, call `orchestrator_capabilities`.
 Its result is large, often over 200,000 characters.
-When your harness saves it to a file, read only what you need with `jq`:
+When your harness saves it to a file, read only what you need with `jq`.
+If the file holds an array, unwrap it first with `jq '.[0].text | fromjson' <saved file> > <file>`.
 
 ```sh
 jq -r '.providers[] | [.providerInstanceId, .driverKind, .canRunChildTask, (.models | length)] | @tsv' <file>
-jq '.providers[] | select(.providerInstanceId == "<instance>") | .models[] | select(.id == "<model>") | [.options[]? | {id, values: [.options[]?.id]}]' <file>
+jq '.providers[] | select(.providerInstanceId == "<instance>") | .models[] | select(.id == "<model>") | [.options[]? | {id, values: (.values // [.options[]?.id]), default}]' <file>
 ```
 
 Use only instances with `canRunChildTask` true.
-The first command fills the `t3 instances` line: each harness name, its instance ID, and its effort option ID (`effort` on Claude, `reasoningEffort` on Codex and Grok, `thinking` on Pi).
-When the harness's models offer fast mode, its fast option follows the effort option: `fastMode` on Claude, and `serviceTier=priority` on Codex.
-The second confirms that a seat's model exists and which effort values it allows.
+The first command gives each harness's instance ID for the `t3 instances` line.
+The second confirms that a seat's model exists, and gives the ID and values of its effort option, which goes after the instance: `effort` on Claude, `reasoningEffort` on Codex, `reasoning_effort` on Grok 4.7, `thinking` on Pi.
+When the model offers fast mode, its fast option follows the effort option: `fastMode` on Claude and Grok, and `serviceTier=priority` on Codex.
+When the second prints nothing for a model, search for it as [runtime-t3.md](../tstack/references/runtime-t3.md#facts-to-rely-on) says before you call it missing.
+That section also says which instance runs Grok, and what a seat without `+fast` gets.
 
 **On Herdr**, check which agent CLIs are installed with `command -v claude codex pi grok`.
 A CLI cannot list its models here, so confirm each distinct harness and model pair with one short headless call when the human agrees.
@@ -85,28 +88,31 @@ Start from the existing models file, or the template below.
 In an existing file, drop the retired roles: `hardest tasks`, `how explainer`, `why investigators`, `why synthesizer`, `architect runners`, and the four `reflect` roles.
 Rename `how explorer` to `explorer`, and lower any effort above `xhigh` to `xhigh`.
 Replace every seat on a harness or model you could not confirm with the human's choice.
+Where a seat runs an older version of a model the template names, offer the template's version.
+A `+fast` seat moves only to a model that offers its fast option.
 Show every role with its seats, then ask whether to accept them or change specific roles.
-`inherit` is always valid.
-It runs the role on the caller's own harness and model.
+`inherit` runs the role on the caller's own harness and model.
+It is always valid for a role that is not a panel.
+On T3, `arena runners`, `arena cross-judge pool`, `interrogate reviewers` and `review` each need seats from two model families, and `inherit` does not count toward them.
 Never write a seat you could not confirm.
 
 ```text
 # tstack models. One line per role. A seat is harness/model@effort, +fast after it runs it in fast mode on T3, a list is a panel, and inherit means the caller's own harness and model.
 # budget: large, the template's efforts
-lead: claude/claude-opus-5-5@xhigh
-feature, refactoring: claude/claude-opus-5-5@xhigh
-bug-fix: claude/claude-opus-5-5@xhigh
-perf-issue, hillclimb: claude/claude-opus-5-5@xhigh
-judgment and prose: claude/claude-opus-5-5@xhigh
-explorer: claude/claude-opus-5-5@high
-arena runners: claude/claude-fable-5-2@high, claude/claude-opus-5-5@high, codex/gpt-6.1-sol@high
-arena cross-judge pool: claude/claude-opus-5-5@high, codex/gpt-6.1-sol@high
-interrogate reviewers: claude/claude-fable-5-2@high, claude/claude-opus-5-5@high, codex/gpt-6.1-sol@high
-swarm workers: claude/claude-opus-5-5@high
+lead: claude/claude-opus-5-6@xhigh
+feature, refactoring: claude/claude-opus-5-6@xhigh
+bug-fix: claude/claude-opus-5-6@xhigh
+perf-issue, hillclimb: claude/claude-opus-5-6@xhigh
+judgment and prose: claude/claude-opus-5-6@xhigh
+explorer: claude/claude-opus-5-6@high
+arena runners: claude/claude-fable-5-2@high, claude/claude-opus-5-6@high, codex/gpt-6.3-astra@high
+arena cross-judge pool: claude/claude-opus-5-6@high, codex/gpt-6.3-astra@high
+interrogate reviewers: claude/claude-fable-5-2@high, claude/claude-opus-5-6@high, codex/gpt-6.3-astra@high
+swarm workers: claude/claude-opus-5-6@high
 comment sicko: inherit
-review: claude/claude-fable-5-2@high, codex/gpt-6.1-sol@high
-verify: claude/claude-opus-5-5@high
-t3 instances: claude=claudeAgent/effort/fastMode, codex=codex/reasoningEffort/serviceTier=priority, pi=pi/thinking, grok=grok/reasoningEffort
+review: claude/claude-opus-5-6@high, codex/gpt-6.3-astra@high
+verify: claude/claude-opus-5-6@high
+t3 instances: claude=claudeAgent/effort/fastMode, codex=codex/reasoningEffort/serviceTier=priority, pi=pi/thinking, grok=cursor/reasoning_effort/fastMode
 ```
 
 `lead <playbook>` lines are optional and override `lead` for one playbook.

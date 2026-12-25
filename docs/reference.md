@@ -104,7 +104,7 @@ Each line is `<role>[, <role>...]: <seat>[, <seat>...]`.
 - A seat that ends in `+fast`, such as `claude/claude-opus-5-5@xhigh+fast`, runs in fast mode on T3, through the fast option its harness has in the `t3 instances` line.
   Herdr refuses it, and on standalone it runs on your own model like every seat.
 - The harness is usually `claude`, `codex`, `pi` or `grok`, and on T3 it may be any name the `t3 instances` line defines.
-  `grok` is Grok Build, for worker seats, and the `t3 instances` line maps it to T3's Grok provider.
+  `grok` is Grok Build, for worker seats, and the `t3 instances` line maps it to T3's `cursor` instance, which T3 shows as Grok Build.
 - `inherit` runs the role on the caller's own harness and model.
   On the standalone runtime every seat does, so the seats only set how many workers a panel gets.
 - A list of seats is a panel, with one agent per seat.
