@@ -325,7 +325,9 @@ function pageGap(taskDir, path, text) {
 	if (!shown && (!/<!doctype html|<html/i.test(text) || text.includes(TEMPLATE))) return ", which is not a finished page or a skip: <reason> line";
 	const subject = subjectOf(latestDecision(taskDir, path.match(PAGE)[1])?.text ?? "");
 	const version = (subject?.hash ?? subject?.commit)?.slice(0, 7);
-	return version && !text.includes(version) ? `, which does not name ${version}, the version its latest decision asks about: build the page again` : undefined;
+	// The pointed-to file's name is not the version its line declares.
+	const declared = shown ? text.slice(shown[0].length) : text;
+	return version && !declared.includes(version) ? `, which does not name ${version}, the version its latest decision asks about: build the page again` : undefined;
 }
 
 // Whether the task ends in a PR of its own.
