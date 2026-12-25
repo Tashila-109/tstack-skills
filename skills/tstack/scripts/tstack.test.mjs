@@ -2158,9 +2158,15 @@ test("a page a playbook names is finished HTML or a reasoned skip, and a gate's 
 		page(`skip: shown as \`evidence/pages/${stale}\n`);
 		assert.throws(() => check(home, "pg", 1), new RegExp(`design\\.html, which does not name ${second.slice(0, 7)}`), "another tool's visual goes stale too");
 	}
-	for (const malformed of ["", " ``", " charts/design.svg", " design.svg", " `evidence/pages/`"]) {
+	writeFileSync(join(task, "evidence", "verify.md"), "PASS\n");
+	for (const malformed of ["", " ``", " charts/design.svg", " design.svg", " `evidence/pages/`", " evidence/pages/../verify.md"]) {
 		page(`skip: shown as${malformed}, for ${second}\n`);
 		assert.throws(() => check(home, "pg", 1), /design\.html, which says it was shown as .*not a finished page under evidence\/pages\//, malformed);
+	}
+	for (const unfinished of ["skip:", "skip: <reason>", "skip: later"]) {
+		writeFileSync(join(task, "evidence", "pages", "todo.html"), unfinished);
+		page(`skip: shown as evidence/pages/todo.html, for ${second}\n`);
+		assert.throws(() => check(home, "pg", 1), /not a finished page/, unfinished);
 	}
 	writeFileSync(join(task, "evidence", "pages", "design, mobile.svg"), "<svg></svg>");
 	for (const path of ["`evidence/pages/design.svg`", "evidence/pages/design.svg", "`evidence/pages/design, mobile.svg`"]) {

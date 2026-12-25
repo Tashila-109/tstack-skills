@@ -319,7 +319,7 @@ function artifactGap(taskDir, path, text) {
 function pageGap(taskDir, path, text) {
 	const shown = text.match(SHOWN_AS);
 	const other = shown && (shown[1] ?? shown[2]).trim();
-	if (shown && !(/^evidence\/pages\/./.test(other) && finishedVisual(taskDir, other)))
+	if (shown && !(/^evidence\/pages\/./.test(other) && !other.split("/").includes("..") && finishedVisual(taskDir, other)))
 		return `, which says it was shown as ${other || "nothing"}, and that is not a finished page under evidence/pages/`;
 	if (!shown && WHOLLY_SKIPPED.test(text)) return undefined;
 	if (!shown && (!/<!doctype html|<html/i.test(text) || text.includes(TEMPLATE))) return ", which is not a finished page or a skip: <reason> line";
@@ -523,7 +523,7 @@ function reportGaps(taskDir, text) {
 // Any format counts, because the human may ask for a visual another tool makes.
 function finishedVisual(taskDir, path) {
 	const text = readIfFile(insideTask(taskDir, path));
-	return Boolean(text.trim()) && !WHOLLY_SKIPPED.test(text) && !text.includes(TEMPLATE);
+	return Boolean(text.trim()) && !/^\s*skip:/i.test(text) && !text.includes(TEMPLATE);
 }
 
 function visualGaps(taskDir, body) {
