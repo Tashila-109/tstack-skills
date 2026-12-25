@@ -32,6 +32,34 @@ function scratch() {
 	return { dir, playbooks, home: join(dir, ".tstack") };
 }
 
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const gitIn = (dir) => (...args) => execFileSync("git", ["-C", dir, "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+// Writes files under a task folder, making the folders they need.
+function put(task, files) {
+	for (const [path, text] of Object.entries(files)) {
+		mkdirSync(dirname(join(task, path)), { recursive: true });
+		writeFileSync(join(task, path), text);
+	}
+}
+
+// A finished cleanup and final review of `head`, as Opening a PR leaves them.
+const closing = (head) => ({
+	"results/comment-sicko.md": "DONE clean\n",
+	"evidence/closing-pass.md": "a.js: clean\n",
+	"evidence/reviews/final.md": `Head ${head}, round 1\n\nresults/review-final.md\n`,
+	"results/review-final.md": "DONE no findings\n",
+});
+
+function started(id, opts = {}, steps = "1. Ship it.\n") {
+	const { dir, home, playbooks } = scratch();
+	writeFileSync(join(playbooks, "own.md"), steps);
+	brief(home, id, { playbook: "own", goal: "g", finish: "f", playbooksDir: opts.playbook ? undefined : playbooks, ...opts });
+	const task = join(home, "tasks", id);
+	put(task, { "report.md": REPORT });
+	return { dir, home, playbooks, task, git: gitIn(dir) };
+}
+
 test("parseSteps keeps step numbers and the artifacts under each", () => {
 	assert.deepEqual(parseSteps(PLAYBOOK), [
 		{ n: 1, text: "Ground the change.", artifacts: ["evidence/grounding.md"] },
@@ -138,7 +166,7 @@ test("a project's models file cannot set launch flags, and seats cannot smuggle 
 	assert.throws(() => loadModels(home, globalDir), /allowed only in/);
 	assert.throws(() => seat(parseModels("lead: claude/--settings=/tmp/evil.json"), "lead", "herdr"), Refusal);
 	assert.throws(() => seat(parseModels("lead: claude/opus --settings evil"), "lead", "herdr"), Refusal);
-	assert.deepEqual(seat(parseModels("lead: claude/claude-opus-5-5[1m]@max"), "lead", "herdr")[0].args.slice(0, 4), ["--model", "claude-opus-5-5[1m]", "--effort", "max"]);
+	assert.deepEqual(seat(parseModels("lead: claude/claude-opus-5-5[1m]@xhigh"), "lead", "herdr")[0].args.slice(0, 4), ["--model", "claude-opus-5-5[1m]", "--effort", "xhigh"]);
 });
 
 test("a combined role line gives each role its own seat, and a seat call names one role", () => {
@@ -200,12 +228,12 @@ test("the CLI runs when invoked through a symlink, as Claude's skills directory 
 
 test("a gate artifact counts only with a granted answer", () => {
 	const { home, playbooks } = scratch();
-	writeFileSync(join(playbooks, "gated.md"), "1. Design it.\n   Artifact: `decisions/design.md`\n");
+	writeFileSync(join(playbooks, "gated.md"), "1. Design it.\n   Artifact: `decisions/shape.md`\n");
 	brief(home, "gated", { playbook: "gated", goal: "g", finish: "f", playbooksDir: playbooks });
-	const file = join(home, "tasks", "gated", "decisions", "design.md");
+	const file = join(home, "tasks", "gated", "decisions", "shape.md");
 	mkdirSync(join(home, "tasks", "gated", "decisions"));
-	writeFileSync(file, "# Approve the design?\n\nKind: design-approval\n");
-	assert.throws(() => check(home, "gated", 1), /decisions\/design\.md with a granted answer/);
+	writeFileSync(file, "# Approve the design?\n\nKind: shape-approval\n");
+	assert.throws(() => check(home, "gated", 1), /decisions\/shape\.md with a granted answer/);
 	writeFileSync(file, "# Approve the design?\n\n## Answer\n\ndenied\nNot yet, 2026-10-05\n");
 	assert.throws(() => check(home, "gated", 1), /granted answer/);
 	writeFileSync(file, "# Approve the design?\n\n## Answer\n\ngranted\nShip it, 2026-10-05\n");
@@ -248,7 +276,8 @@ test("a pr-delivery task is done only with babysit evidence", () => {
 	writeFileSync(join(task, "report.md"), REPORT);
 	assert.throws(() => check(home, "pr"), /missing pr delivery: evidence\/babysit\.md/);
 	writeFileSync(join(task, "evidence/babysit.md"), "drive: PR #1 merge-ready at abc123\n");
-	assert.equal(check(home, "pr"), "ok pr: 2 required files present");
+	put(task, closing("abc1234"));
+	assert.equal(check(home, "pr"), "ok pr: 5 required files present");
 });
 
 test("check-seats names each seat T3 does not advertise, and the ID it goes by", () => {
@@ -262,7 +291,7 @@ test("check-seats names each seat T3 does not advertise, and the ID it goes by",
 	const instances = "t3 instances: claude=claudeAgent/effort, pi=pi/thinking, open=opencode/x";
 	assert.equal(checkSeats(parseModels(`lead: claude/claude-opus-5-5@high\nbug-fix: pi/openai/gpt-6.1-sol@xhigh\ncomment sicko: inherit\n${instances}`), caps, null), "ok: 2 seats advertised");
 	assert.throws(() => checkSeats(parseModels(`bug-fix: pi/gpt-6.1-sol@xhigh\n${instances}`), caps, null), /bug-fix: pi gpt-6\.1-sol: model not advertised; advertised as openai\/gpt-6\.1-sol/);
-	assert.throws(() => checkSeats(parseModels(`lead: claude/claude-opus-5-5@max\n${instances}`), caps, null), /effort max not offered \(medium, high\)/);
+	assert.throws(() => checkSeats(parseModels(`lead: claude/claude-opus-5-5@xhigh\n${instances}`), caps, null), /effort xhigh not offered \(medium, high\)/);
 	assert.throws(() => checkSeats(parseModels(`review: open/some-model\n${instances}`), caps, null), /instance opencode cannot run child tasks/);
 	const bare = { providers: [{ providerInstanceId: "claudeAgent", canRunChildTask: true }] };
 	assert.throws(() => checkSeats(parseModels(`lead: claude/claude-opus-5-5\n${instances}`), bare, null), /model not advertised/);
@@ -292,8 +321,8 @@ test("check-seats resolves a seat T3's short list left out from a saved search, 
 	});
 	const suffixed = { providers: [{ providerInstanceId: "claudeAgent", canRunChildTask: true, models: [{ id: "vendor/claude-sonnet-5-5" }] }] };
 	assert.throws(() => checkSeats(lines, [short, suffixed], null), /bug-fix: claudeAgent claude-sonnet-5-5: not in T3's short list, .*; listed as vendor\/claude-sonnet-5-5;/, "a suffix match does not reject an ID still left out");
-	assert.throws(() => checkSeats(parseModels(`lead: claude/claude-opus-5-5@max\nbug-fix: claude/claude-sonnet-5-5\n${instances}`), short, null), (err) => {
-		assert.match(err.message, /^lead: claudeAgent claude-opus-5-5: effort max not offered/);
+	assert.throws(() => checkSeats(parseModels(`lead: claude/claude-opus-5-5@xhigh\nbug-fix: claude/claude-sonnet-5-5\n${instances}`), short, null), (err) => {
+		assert.match(err.message, /^lead: claudeAgent claude-opus-5-5: effort xhigh not offered/);
 		assert.match(err.message, /\nincomplete catalog: /);
 		return true;
 	});
@@ -406,7 +435,9 @@ test("check refuses a proof that cites no evidence, or evidence that is missing 
 	writeFileSync(join(task, "evidence/proof/list.png"), "png");
 	assert.equal(check(home, "proof", 1), "ok proof: 1 required file present");
 	writeFileSync(join(task, "evidence/verify.md"), "Raw runs: `evidence/proof/`\n");
-	assert.equal(check(home, "proof", 1), "ok proof: 1 required file present", "a non-empty folder counts");
+	assert.throws(() => check(home, "proof", 1), /cites no file/, "a folder alone is a pointer, not evidence");
+	writeFileSync(join(task, "evidence/verify.md"), "`evidence/proof/list.png`. Raw runs: `evidence/proof/`\n");
+	assert.equal(check(home, "proof", 1), "ok proof: 1 required file present", "a folder may stand beside a file");
 	writeFileSync(join(task, "evidence/verify.md"), "skip: docs-only change, no surface to drive\n");
 	assert.equal(check(home, "proof", 1), "ok proof: 1 required file present");
 });
@@ -432,20 +463,21 @@ test("check refuses a review past three rounds per answered checkpoint decision"
 	writeFileSync(join(task, "report.md"), REPORT);
 	mkdirSync(join(task, "evidence/reviews"));
 	mkdirSync(join(task, "decisions"));
+	for (const round of [3, 4, 7]) put(task, { [`results/review-m3-standards-r${round}.md`]: "DONE one Must\n", [`results/review-m3-spec-r${round}.md`]: "DONE clean\n" });
 	writeFileSync(join(task, "evidence/reviews/m3-spec.md"), "Head abc1234, round 9 brief\n");
 	writeFileSync(join(task, "evidence/reviews/m3.md"), "Reviewed by a worker.\n\nHead abc1234, round 9\n");
 	assert.throws(() => check(home, "rounds"), /reviews\/m3\.md does not open with "Head <sha>, round <n>"/, "a round below line 1 is not missed");
 	writeFileSync(join(task, "evidence/reviews/m3.md"), "skip: nothing changed since the last review\n");
 	assert.equal(check(home, "rounds"), "ok rounds: 1 required file present");
-	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head abc1234, round 3\n");
+	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head abc1234, round 3\n\nresults/review-m3-standards-r3.md results/review-m3-spec-r3.md\n");
 	assert.equal(check(home, "rounds"), "ok rounds: 1 required file present");
-	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head def5678, round 4\n");
+	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head def5678, round 4\n\nresults/review-m3-standards-r4.md results/review-m3-spec-r4.md\n");
 	assert.throws(() => check(home, "rounds"), /review m3 is at round 4, past 3: .*decisions\/review-m3\.md/);
 	writeFileSync(join(task, "decisions/review-m3.md"), "# Keep going?\n\n## Answer\n\n");
 	assert.throws(() => check(home, "rounds"), /round 4/, "an unanswered decision is no checkpoint");
 	writeFileSync(join(task, "decisions/review-m3.md"), "# Keep going?\n\n## Answer\n\nanswered\nyes, two more, 2026-10-12\n");
 	assert.equal(check(home, "rounds"), "ok rounds: 1 required file present");
-	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head 1234567, round 7\n");
+	writeFileSync(join(task, "evidence/reviews/m3.md"), "Head 1234567, round 7\n\nresults/review-m3-standards-r7.md results/review-m3-spec-r7.md\n");
 	assert.throws(() => check(home, "rounds"), /past 6: .*decisions\/review-m3-2\.md/);
 	writeFileSync(join(task, "decisions/review-m3-2.md"), "## Answer\n\ngranted\ngo on, 2026-10-12\n");
 	assert.equal(check(home, "rounds"), "ok rounds: 1 required file present");
@@ -533,7 +565,8 @@ test("check --head refuses proof and review that name no commit with the head's 
 	brief(home, "hd", { playbook: "plain", goal: "g", finish: "f", playbooksDir: playbooks });
 	const task = join(home, "tasks", "hd");
 	writeFileSync(join(task, "report.md"), REPORT);
-	writeFileSync(join(task, "evidence/verify.md"), `Head ${one.slice(0, 12)}\n`);
+	writeFileSync(join(task, "evidence/run.txt"), "ok\n");
+	writeFileSync(join(task, "evidence/verify.md"), `Head ${one.slice(0, 12)}\n\n\`evidence/run.txt\`\n`);
 	assert.equal(check(home, "hd", undefined, same, dir), "ok hd: 1 required file present", "an empty commit keeps the tree");
 	assert.throws(() => check(home, "hd", undefined, two, dir), /evidence\/verify\.md names no commit with the same tree/);
 	assert.throws(() => check(home, "hd", undefined, "nothex", dir), /--head must be a commit SHA/);
@@ -572,13 +605,6 @@ test("pr-state turns GitHub's state into one verdict, waiting for checks and rev
 		/^BLOCKER conflicts: merge the base branch in; review-threads: 1 unresolved: PRRT_a a\.js:3 \(head/,
 		"a threads-only pass gets the IDs without fixing the conflict",
 	);
-	assert.match(
-		prVerdict(pr({ isDraft: true, reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [{ id: "PRRT_a", isResolved: true }] } }), now),
-		/^BLOCKER draft: mark it ready; review-threads: 0 unresolved in the first 100, and more to read on GitHub \(head/,
-		"an early blocker says when threads were cut off",
-	);
-	assert.match(prVerdict(pr({ reviewThreads: { pageInfo: { hasNextPage: true }, nodes: [] } }), now), /^BLOCKER too-many/);
-	assert.match(prVerdict(pr({ reviews: { pageInfo: { hasPreviousPage: true }, nodes: [] } }), now), /^BLOCKER too-many/, "older reviews could hold a bot's findings on this head");
 	assert.match(prVerdict(pr({ mergeable: "UNKNOWN", mergeStateStatus: "UNKNOWN" }), now), /^WAITING mergeable-unknown/);
 	assert.match(prVerdict(pr({ updatedAt: "2026-10-14T11:58:00Z" }), now), /^WAITING settle: .*120s ago/, "a force-push of an old commit still settles");
 	assert.match(prVerdict(pr({ reviews: { nodes: [{ submittedAt: "2026-10-14T11:57:00Z" }] } }), now), /^WAITING settle: .*180s ago/);
@@ -606,8 +632,6 @@ test("pr-state blocks on a base that moved in this PR's files, and counts the re
 		"BLOCKER base-moved: main is 3 commits ahead and changes files this PR changes: src/app.js; merge it in and run the proof again (head c3c3c3c3c3c3)",
 	);
 	assert.match(prVerdict(fixturePr(), now, [], { ...elsewhere, count: 300 }), /^BLOCKER base-moved: .* changes more files than pr-state reads;/, "a cut-off compare cannot rule out this PR's files");
-	const manyFiles = { files: { ...PR_FIXTURE.pullRequest.files, pageInfo: { hasNextPage: true } } };
-	assert.match(prVerdict(fixturePr([], manyFiles), now, [], elsewhere), /^BLOCKER base-moved/, "nor can a PR with more files than pr-state reads");
 	const renamed = fixturePr();
 	renamed.files = { pageInfo: { hasNextPage: false }, nodes: [{ path: "src/new-name.js", changeType: "RENAMED" }] };
 	assert.match(prVerdict(renamed, now, [], elsewhere), /^BLOCKER base-moved: .*renames a file whose old path GitHub does not report/, "a base change to a renamed file's old path is invisible, so it blocks");
@@ -728,27 +752,27 @@ test("a granted close lets a task end with skipped delegating steps and a denied
 
 test("a gate denied and granted again under its next name counts, and a closed task may skip its plan check", () => {
 	const { home, playbooks } = scratch();
-	writeFileSync(join(playbooks, "planned.md"), "1. Design it.\n   Artifact: `decisions/design.md`\n2. Spec it.\n   Artifact: `evidence/check-plan.md`\n");
+	writeFileSync(join(playbooks, "planned.md"), "1. Design it.\n   Artifact: `decisions/shape.md`\n2. Spec it.\n   Artifact: `evidence/check-plan.md`\n");
 	brief(home, "rg", { playbook: "planned", goal: "g", finish: "f", playbooksDir: playbooks });
 	const task = join(home, "tasks", "rg");
 	mkdirSync(join(task, "decisions"));
-	writeFileSync(join(task, "decisions/design.md"), "## Answer\n\ndenied\nchange the API, 2026-11-12\n");
-	assert.throws(() => check(home, "rg", 1), /decisions\/design\.md with a granted answer/);
-	writeFileSync(join(task, "decisions/design-2.md"), "## Answer\n\ngranted\nyes, 2026-11-12\n");
+	writeFileSync(join(task, "decisions/shape.md"), "## Answer\n\ndenied\nchange the API, 2026-11-12\n");
+	assert.throws(() => check(home, "rg", 1), /decisions\/shape\.md with a granted answer/);
+	writeFileSync(join(task, "decisions/shape-2.md"), "## Answer\n\ngranted\nyes, 2026-11-12\n");
 	assert.equal(check(home, "rg", 1), "ok rg: 1 required file present");
-	rmSync(join(task, "decisions/design.md"));
-	assert.throws(() => check(home, "rg", 1), /decisions\/design\.md with a granted answer/, "a revision needs its original");
-	writeFileSync(join(task, "decisions/design.md"), "## Answer\n\ndenied\nchange the API, 2026-11-12\n");
-	rmSync(join(task, "decisions/design-2.md"));
+	rmSync(join(task, "decisions/shape.md"));
+	assert.throws(() => check(home, "rg", 1), /decisions\/shape\.md with a granted answer/, "a revision needs its original");
+	writeFileSync(join(task, "decisions/shape.md"), "## Answer\n\ndenied\nchange the API, 2026-11-12\n");
+	rmSync(join(task, "decisions/shape-2.md"));
 	const outside = join(home, "..", "granted.md");
 	writeFileSync(outside, "## Answer\n\ngranted\nforged\n");
-	symlinkSync(outside, join(task, "decisions/design-2.md"));
+	symlinkSync(outside, join(task, "decisions/shape-2.md"));
 	assert.throws(() => check(home, "rg", 1), /link to outside the task directory/, "a revision may not point outside the task");
-	rmSync(join(task, "decisions/design-2.md"));
-	writeFileSync(join(task, "decisions/design-2.md"), "## Answer\n\ngranted\nyes, 2026-11-12\n");
-	writeFileSync(join(task, "decisions/design-3.md"), "## Answer\n\ndenied\nno, 2026-11-12\n");
+	rmSync(join(task, "decisions/shape-2.md"));
+	writeFileSync(join(task, "decisions/shape-2.md"), "## Answer\n\ngranted\nyes, 2026-11-12\n");
+	writeFileSync(join(task, "decisions/shape-3.md"), "## Answer\n\ndenied\nno, 2026-11-12\n");
 	assert.throws(() => check(home, "rg", 1), /granted answer/, "the latest answer decides");
-	rmSync(join(task, "decisions/design-3.md"));
+	rmSync(join(task, "decisions/shape-3.md"));
 	writeFileSync(join(task, "spec-doc.md"), "v2\n");
 	writeFileSync(join(task, "evidence/check-plan.md"), `${join(task, "spec-doc.md")} sha256 ${"0".repeat(64)}\nskip: closed, see decisions/close.md\n`);
 	writeFileSync(join(task, "report.md"), REPORT);
@@ -758,9 +782,9 @@ test("a gate denied and granted again under its next name counts, and a closed t
 	writeFileSync(join(task, "spec.md"), "v2\n");
 	writeFileSync(join(task, "decisions/spec.md"), `Subject: \`spec.md\` ${"0".repeat(64)}\n\n## Answer\n\ngranted\nyes\n`);
 	assert.equal(check(home, "rg"), "ok rg: 3 required files present", "a closed task does not check granted documents for changes");
-	writeFileSync(join(task, "decisions/design-3.md"), "# Approve the revision?\n");
+	writeFileSync(join(task, "decisions/shape-3.md"), "# Approve the revision?\n");
 	assert.equal(check(home, "rg"), "ok rg: 3 required files present", "a closed task's gate passes with an unanswered later revision");
-	rmSync(join(task, "decisions/design-3.md"));
+	rmSync(join(task, "decisions/shape-3.md"));
 	const other = join(home, "tasks", "other-close.md");
 	writeFileSync(other, "## Answer\n\ngranted\nanother task's close\n");
 	rmSync(join(task, "decisions/close.md"));
@@ -836,6 +860,7 @@ test("check --head on pr delivery wants pr-state's READY or MERGED line for the 
 	brief(home, "prh", { playbook: "plain", goal: "g", finish: "f", delivery: "pr", playbooksDir: playbooks });
 	const task = join(home, "tasks", "prh");
 	writeFileSync(join(task, "report.md"), REPORT);
+	put(task, closing(two));
 	writeFileSync(join(task, "evidence/babysit.md"), "drive mode, all green\n");
 	assert.throws(() => check(home, "prh", undefined, two, dir), /babysit\.md.s latest pr-state line for \w+ is missing/);
 	writeFileSync(join(task, "evidence/babysit.md"), `READY (head ${one.slice(0, 12)})\n`);
@@ -845,14 +870,13 @@ test("check --head on pr delivery wants pr-state's READY or MERGED line for the 
 	writeFileSync(join(task, "evidence/babysit.md"), `READY (head ${two.slice(0, 12)})\nBLOCKER review-threads: 1 unresolved (head ${two.slice(0, 12)})\n`);
 	assert.throws(() => check(home, "prh", undefined, two, dir), /is BLOCKER, not READY or MERGED/, "the newest verdict for the head counts");
 	writeFileSync(join(task, "evidence/babysit.md"), `WAITING checks: ci (head ${two.slice(0, 12)})\nREADY (head ${two.slice(0, 12)})\n`);
-	assert.equal(check(home, "prh", undefined, two, dir), "ok prh: 2 required files present");
-	mkdirSync(join(task, "evidence/reviews"));
+	assert.equal(check(home, "prh", undefined, two, dir), "ok prh: 5 required files present");
 	writeFileSync(join(task, "evidence/reviews/final.md"), `Base ${two}\n\nHead ${one.slice(0, 7)}, round 1\n`);
 	assert.throws(() => check(home, "prh", undefined, two, dir), /final\.md names no commit[\s\S]*final\.md does not open with "Head <sha>, round <n>"/);
 	writeFileSync(join(task, "evidence/reviews/final.md"), `Reviewed ${one}\n\nskip: the docs axis, nothing to read\n`);
 	assert.throws(() => check(home, "prh", undefined, two, dir), /final\.md names no commit[\s\S]*final\.md does not open/, "a skip note inside a review is no skipped review");
-	writeFileSync(join(task, "evidence/reviews/final.md"), `Head ${two.slice(0, 7)}, round 1\n\nBase ${one}\n`);
-	assert.equal(check(home, "prh", undefined, two, dir), "ok prh: 2 required files present");
+	writeFileSync(join(task, "evidence/reviews/final.md"), `Head ${two.slice(0, 7)}, round 1\n\nBase ${one}\n\nresults/review-final.md\n`);
+	assert.equal(check(home, "prh", undefined, two, dir), "ok prh: 5 required files present");
 });
 
 test("check refuses a committed document that changed after the commit its grant names", () => {
@@ -957,7 +981,7 @@ test("a +fast seat sets T3's fast option, and check-seats checks it in both cata
 		const check = (lines) => checkSeats(parseModels(`${lines}\nt3 instances: ${template}`), caps, null);
 		assert.equal(check("lead: claude/claude-opus-5-5@xhigh+fast\nfeature: codex/gpt-6.1-sol@high+fast"), "ok: 2 seats advertised", shape);
 		assert.throws(() => check("lead: claude/claude-fable-5-2@high+fast"), /fastMode true not offered \(no such option\)/, shape);
-		assert.throws(() => check("lead: claude/claude-opus-5-5@ultra"), /effort ultra not offered/, shape);
+		assert.throws(() => check("lead: claude/claude-opus-5-5@minimal"), /effort minimal not offered/, shape);
 	}
 	assert.throws(() => checkSeats(parseModels("lead: codex/gpt-6.1-sol+fast\nt3 instances: codex=codex/reasoningEffort/serviceTier=turbo"), live, null), /serviceTier turbo not offered \(default, priority\)/);
 	assert.throws(() => checkSeats(parseModels("lead: claude/claude-opus-5-5@high\nt3 instances: claude=claudeAgent/fastMode"), live, null), /fastMode is an on\/off option, so drop the @high effort/);
@@ -1383,7 +1407,8 @@ test("check --head reruns a proof's reuse command against the head", () => {
 	brief(home, "ru", { playbook: "plain", goal: "g", finish: "f", playbooksDir: playbooks });
 	const task = join(home, "tasks", "ru");
 	writeFileSync(join(task, "report.md"), REPORT);
-	const proof = (head) => `Head ${head.slice(0, 12)}\n\n| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Unit tests pass | reused, \`git diff --quiet ${one.slice(0, 12)} HEAD -- src package.json\` exits 0 | passed |\n`;
+	writeFileSync(join(task, "evidence/run.txt"), "ok\n");
+	const proof = (head) => `Head ${head.slice(0, 12)}\n\n| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Unit tests pass | \`evidence/run.txt\`, reused, \`git diff --quiet ${one.slice(0, 12)} HEAD -- src package.json\` exits 0 | passed |\n`;
 	writeFileSync(join(task, "evidence/verify.md"), proof(docs));
 	assert.equal(check(home, "ru", undefined, docs, dir), "ok ru: 1 required file present", "a docs commit leaves src as it was");
 	writeFileSync(join(task, "evidence/verify.md"), proof(code));
@@ -1444,4 +1469,628 @@ test("backlog appends each follow-up once, with an ID that a rerun keeps", () =>
 	writeFileSync(join(home, "tasks", "none", "report.md"), REPORT);
 	assert.equal(backlog(home, "none"), `ok none: no new follow-ups for ${path}`, "a prose line is no follow-up");
 	assert.throws(() => backlog(home, "../fx"), /task id must match/);
+});
+
+test("H2: a proof covers only the commit it opens with, so a note about a pending rerun does not refresh it", () => {
+	const { dir, home, task, git } = started("pending");
+	git("commit", "-q", "--allow-empty", "-m", "zero");
+	writeFileSync(join(dir, "a.txt"), "1\n");
+	git("add", "a.txt");
+	git("commit", "-q", "-m", "one");
+	const one = git("rev-parse", "HEAD");
+	writeFileSync(join(dir, "a.txt"), "2\n");
+	git("commit", "-q", "-am", "two");
+	const two = git("rev-parse", "HEAD");
+	const proof = (head) => `# Verify\n\nHead: \`${head}\`.\n\n| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Works | \`evidence/run.txt\` | passed |\n`;
+	put(task, { "evidence/run.txt": "ok\n", "evidence/verify.md": `${proof(one)}\nPending rerun on ${two}\n` });
+	assert.throws(() => check(home, "pending", undefined, two, dir), /evidence\/verify\.md names no commit with the same tree as \w+ where it opens/);
+	put(task, { "evidence/verify.md": `${proof(two)}\nThe first run was on ${one}\n` });
+	assert.equal(check(home, "pending", undefined, two, dir), "ok pending: 1 required file present", "an older SHA below the opening does no harm");
+	git("commit", "-q", "--allow-empty", "-m", "same tree");
+	assert.equal(check(home, "pending", undefined, git("rev-parse", "HEAD"), dir), "ok pending: 1 required file present", "a rebase that keeps the tree keeps the proof");
+});
+
+test("H3: the design and spec gates need their own kind and the version the human approved", () => {
+	for (const gate of ["design", "spec"]) {
+		const { home, task } = started(gate, {}, `1. Gate it.\n   Artifact: \`decisions/${gate}.md\`\n`);
+		const decide = (kind, subject, answer, name = gate) => put(task, { [`decisions/${name}.md`]: `# Approve?\n\nKind: ${kind}\n${subject}\n\n## Answer\n\n${answer}\nplease revise, 2026-12-25\n` });
+		put(task, { "doc.md": "v1\n" });
+		const subject = `Subject: \`doc.md\` ${sha256("v1\n")}`;
+		decide("question", subject, "answered");
+		assert.throws(() => check(home, gate, 1), new RegExp(`decisions/${gate}\\.md with a granted answer`), "an answered question approves nothing");
+		decide("question", subject, "granted");
+		assert.throws(() => check(home, gate, 1), new RegExp(`with the line Kind: ${gate}-approval`));
+		decide(`${gate}-approval`, "Subject: the document", "granted");
+		assert.throws(() => check(home, gate, 1), /with a Subject line that names its document/);
+		decide(`${gate}-approval`, subject, "granted");
+		assert.equal(check(home, gate, 1), `ok ${gate}: 1 required file present`);
+		decide("question", subject, "answered", `${gate}-2`);
+		assert.throws(() => check(home, gate, 1), /with a granted answer/, "a revision is held to the same kind");
+		assert.match(status(home, gate), /^reached: no step$/m);
+	}
+});
+
+test("H4: a PR's readiness covers the exact commit, and only a closed task goes without it", () => {
+	const { dir, home, task, git } = started("ready", { delivery: "pr" });
+	git("commit", "-q", "--allow-empty", "-m", "one");
+	const one = git("rev-parse", "HEAD");
+	git("commit", "-q", "--allow-empty", "-m", "same tree");
+	const two = git("rev-parse", "HEAD");
+	put(task, { ...closing(one), "evidence/babysit.md": `READY (head ${one.slice(0, 12)})\n` });
+	assert.throws(() => check(home, "ready", undefined, two, dir), /latest pr-state line for \w+ is missing, not READY or MERGED/, "checks run again on a push that changes no file");
+	put(task, { "evidence/babysit.md": "skip: checks pending\n" });
+	assert.throws(() => check(home, "ready", undefined, two, dir), /is missing, not READY or MERGED/);
+	put(task, { "evidence/babysit.md": `READY (head ${two.slice(0, 12)})\n` });
+	assert.equal(check(home, "ready", undefined, two.slice(0, 7), dir), "ok ready: 5 required files present", "the review still holds, because the tree is the same");
+	put(task, { "evidence/babysit.md": "skip: closed, see decisions/close.md\n", "decisions/close.md": "Kind: close\n\n## Answer\n\ngranted\nclose it\n" });
+	assert.equal(check(home, "ready", undefined, two, dir), "ok ready: 2 required files present");
+});
+
+test("H5: an aggregate needs a reviewer that finished its own round", () => {
+	const { home, task } = started("rerun");
+	const passes = () => check(home, "rerun") === "ok rerun: 1 required file present";
+	const aggregate = (round, ...results) => put(task, { "evidence/reviews/final.md": `Head abc1234, round ${round}\n\n${results.map((r) => `results/${r}.md`).join("\n")}\n` });
+	put(task, { "results/review-final-standards.md": "DONE pass\n", "results/review-final-spec.md": "DONE pass\n" });
+	aggregate(1);
+	assert.throws(passes, /final\.md cites no reviewer that finished round 1/);
+	aggregate(1, "review-final-standards");
+	assert.throws(passes, /cites no reviewer that finished round 1/, "one axis is half a review");
+	aggregate(1, "review-final-standards", "review-final-spec");
+	assert.ok(passes());
+	aggregate(2, "review-final-standards", "review-final-spec");
+	assert.throws(passes, /finished round 2: it needs results\/review-final-r2\.md, or results\/review-final-standards-r2\.md and /, "round 1's results do not cover round 2");
+	put(task, { "results/review-final-r2.md": "FAILED unable to read the diff\n" });
+	aggregate(2, "review-final-r2");
+	assert.throws(passes, /finished round 2/, "a reviewer that failed reviewed nothing");
+	put(task, { "results/review-final-r2b.md": "DONE pass\n" });
+	aggregate(2, "review-final-r2", "review-final-r2b");
+	assert.ok(passes(), "the failed attempt stays on record beside its rerun");
+});
+
+test("M1: pr delivery wants the cleanup and the final review whatever the playbook, and any proof is held to its shape", () => {
+	const { home, task } = started("pic", { playbook: "charting", delivery: "pr" });
+	put(task, Object.fromEntries(["frame", "map", "check", "review", "render", "babysit"].map((f) => [`evidence/${f}.md`, "recorded\n"])));
+	put(task, { "results/chart-review.md": "DONE reviewed\n" });
+	assert.throws(() => check(home, "pic"), /missing pr delivery: results\/comment-sicko\.md\nmissing pr delivery: evidence\/closing-pass\.md\nmissing pr delivery: evidence\/reviews\/final\.md/);
+	put(task, closing("abc1234"));
+	assert.equal(check(home, "pic"), "ok pic: 11 required files present");
+	put(task, { "evidence/verify.md": "| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Import works | none | failed |\n" });
+	assert.throws(() => check(home, "pic"), /evidence\/verify\.md has a failed claim: Import works/, "a proof no step names still counts");
+	const steps = parseSteps(readFileSync(join(HERE, "../playbooks/feature.md"), "utf8"));
+	const own = started("feat", { playbook: "feature", delivery: "pr" });
+	assert.throws(() => check(own.home, "feat"), (err) => err.message.split("\n").filter((l) => l.includes("closing-pass.md")).length === 1, "an artifact the caller names is asked for once");
+	assert.ok(steps.at(-1).artifacts.includes("evidence/closing-pass.md"));
+});
+
+test("M2: a proof cannot cite itself or a file outside evidence/ through another spelling, and a design proof needs its table", () => {
+	const { home, task } = started("alias", { design: "mock.png" }, PROVING);
+	const cites = (path) => put(task, { "evidence/verify.md": `| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Matches | \`${path}\` | passed |\n` });
+	const refused = (path, reason) => {
+		cites(path);
+		assert.throws(() => check(home, "alias", 1), reason, path);
+	};
+	refused("evidence/./verify.md", /cites no file under evidence\//);
+	symlinkSync("verify.md", join(task, "evidence/proof.md"));
+	refused("evidence/proof.md", /cites no file under evidence\//);
+	refused("evidence/../brief.md", /cites evidence\/\.\.\/brief\.md, which is not under evidence\//);
+	refused("evidence/.", /cites no file under evidence\//);
+	put(task, { "evidence/side.png": "png" });
+	cites("evidence/./side.png");
+	assert.equal(check(home, "alias", 1), "ok alias: 1 required file present");
+	put(task, { "evidence/verify.md": "It matches, see `evidence/side.png`.\n" });
+	assert.throws(() => check(home, "alias", 1), /has no table of claims/);
+	put(task, { "evidence/verify.md": "skip: no screen changed\n" });
+	assert.equal(check(home, "alias", 1), "ok alias: 1 required file present");
+});
+
+test("M3: a fix needs its own worker's DONE, read from the result's last line", () => {
+	const { home, task } = started("borrow", {}, "1. Fix it.\n   Artifact: `evidence/fix.md`\n");
+	put(task, {
+		"briefs/code.md": "SKILLS tdd\n",
+		"results/code.md": "FAILED no change\n",
+		"briefs/why.md": "SKILLS why\n",
+		"results/why.md": "DONE history\n",
+		"evidence/fix.md": "briefs/code.md results/code.md briefs/why.md results/why.md\n",
+	});
+	assert.throws(() => check(home, "borrow", 1), /cites no result that ends DONE from a worker whose cited brief lists the tdd skill/);
+	put(task, { "results/code.md": "Output\n```\nDONE 1 job\n```\nStill running\n" });
+	assert.throws(() => check(home, "borrow", 1), /cites results\/code\.md, which has no DONE, BLOCKED or FAILED line at its end/);
+	assert.match(status(home, "borrow"), /^briefs with no verdict yet: 1\n  briefs\/code\.md$/m, "status reads the same line");
+	put(task, { "results/code.md": "Output\n\nDONE fixed\n\n" });
+	assert.equal(check(home, "borrow", 1), "ok borrow: 1 required file present");
+});
+
+test("M4: a plan check counts only for the spec the human granted", () => {
+	const { dir, home, task, git } = started("planned");
+	const spec = join(dir, "my plans", "spec.md");
+	put(dir, { "my plans/spec.md": "v1\n", "my plans/other.md": "other\n" });
+	const ran = (path, text, problems = 0) => put(task, { "evidence/check-plan.md": `${path} sha256 ${sha256(text)}\n1 phase sections, ${problems} problems\n` });
+	const grant = (subject) => put(task, { "decisions/spec.md": `Kind: spec-approval\nSubject: ${subject}\n\n## Answer\n\ngranted\nyes\n` });
+	const refused = (reason) => assert.throws(() => check(home, "planned", undefined, undefined, dir), reason);
+	const passes = () => assert.equal(check(home, "planned", undefined, undefined, dir), "ok planned: 1 required file present");
+	ran(spec, "v1\n");
+	grant(`\`my plans/spec.md\` ${sha256("v1\n")}`);
+	passes();
+	put(dir, { "my plans/spec.md": "broken\n" });
+	grant(`\`my plans/spec.md\` ${sha256("broken\n")}`);
+	refused(/checked an older .*my plans\/spec\.md/);
+	ran(join(dir, "my plans/other.md"), "other\n");
+	refused(/checked .*other\.md, which is not the version of my plans\/spec\.md that decisions\/spec\.md granted/);
+	ran(join(dir, "gone.md"), "v1\n");
+	refused(/checked .*gone\.md, which is missing/);
+	put(task, { "evidence/check-plan.md": "1 phase sections, 0 problems\n" });
+	refused(/not a clean check-plan\.mjs run/);
+	const line = `${spec} sha256 ${sha256("broken\n")}\n1 phase sections, `;
+	put(task, { "evidence/check-plan.md": `${line}0 problems\n${line}2 problems\n` });
+	refused(/not a clean check-plan\.mjs run/);
+	git("add", "my plans");
+	git("commit", "-q", "-m", "spec");
+	grant(`\`my plans/spec.md\` at ${git("rev-parse", "HEAD")}`);
+	ran(spec, "broken\n");
+	passes();
+	ran(join(dir, "my plans/other.md"), "other\n");
+	refused(/not the version of my plans\/spec\.md/);
+});
+
+test("M5: a spec grant must follow the latest granted design", () => {
+	const { home, task } = started("amend");
+	put(task, { "design.md": "v1\n", "spec.md": "s1\n" });
+	const grant = (name, kind, doc, extra = "") => put(task, { [`decisions/${name}.md`]: `Kind: ${kind}-approval\nSubject: \`${doc}\` ${sha256(readFileSync(join(task, doc)))}\n${extra}\n## Answer\n\ngranted\nyes\n` });
+	const passes = () => check(home, "amend") === "ok amend: 1 required file present";
+	grant("design", "design", "design.md");
+	grant("spec", "spec", "spec.md");
+	assert.ok(passes(), "the first design needs no Design line");
+	put(task, { "design.md": "v2\n" });
+	grant("design-2", "design", "design.md");
+	assert.throws(passes, /decisions\/spec\.md does not follow decisions\/design-2\.md/);
+	grant("spec-2", "spec", "spec.md", "Design: decisions/design-2.md\n");
+	assert.ok(passes());
+	put(task, { "design.md": "v3\n" });
+	grant("design-3", "design", "design.md");
+	assert.throws(passes, /decisions\/spec-2\.md does not follow decisions\/design-3\.md/);
+	put(task, { "decisions/close.md": "Kind: close\n\n## Answer\n\ngranted\nstop here\n" });
+	assert.ok(passes(), "a closed task builds nothing from the spec");
+});
+
+test("M6: check and status agree that a named question and a bot checkpoint wait for the human", () => {
+	const { home, task } = started("scout", { kind: "scout" }, "1. Pick the rule.\n   Artifact: `decisions/reuse.md`\n");
+	const decide = (name, answer) => put(task, { [`decisions/${name}.md`]: `# ${name}?\n\nKind: question\n\n## Answer\n\n${answer}\n` });
+	const taken = "taken\nthe first, under `decisions/away.md`";
+	put(task, { "decisions/away.md": "Kind: away\n\n## Answer\n\ngranted\nafk\n" });
+	decide("reuse", taken);
+	decide("bot-42", taken);
+	decide("3", taken);
+	assert.throws(() => check(home, "scout"), /decisions\/bot-42\.md is a review checkpoint, which waits for the human[\s\S]*decisions\/reuse\.md is a question the playbook names, which waits for the human/);
+	assert.match(status(home, "scout"), /^open decisions: 2\n  decisions\/bot-42\.md: bot-42\?\n  decisions\/reuse\.md: reuse\?$/m, "an ordinary question stays taken");
+	decide("reuse", "answered\nideas only");
+	decide("bot-42", "answered\nstop there");
+	assert.equal(check(home, "scout"), "ok scout: 2 required files present");
+	assert.match(status(home, "scout"), /^open decisions: none$/m);
+});
+
+test("M7: the newest close decision decides whether a task is closed", () => {
+	const { home, task } = started("again", {}, "1. Fix it.\n   Artifact: `evidence/fix.md`\n");
+	const close = (name, answer) => put(task, { [`decisions/${name}.md`]: `Kind: close\n\n## Answer\n\n${answer}\nok\n` });
+	put(task, { "evidence/fix.md": "skip: closed, see decisions/close-2.md\n" });
+	close("close", "denied");
+	assert.throws(() => check(home, "again"), /a skip: line does not excuse it/);
+	close("close-2", "granted");
+	assert.equal(check(home, "again"), "ok again: 2 required files present");
+	assert.match(status(home, "again"), /^closed: yes, decisions\/close-2\.md is granted$/m);
+	close("close-3", "denied");
+	assert.throws(() => check(home, "again"), /a skip: line does not excuse it/);
+	assert.match(status(home, "again"), /^closed: no$/m);
+});
+
+test("M8: Opening a PR's base command resolves with and without a remote", () => {
+	const text = readFileSync(join(HERE, "../playbooks/opening-a-pr.md"), "utf8");
+	const command = text.match(/`(base='<base>';[^`]*)`/)?.[1];
+	assert.ok(command, "the playbook gives one command for the base");
+	assert.doesNotMatch(text, /git merge origin\//, "the merge uses the resolved commit");
+	const { dir } = scratch();
+	const git = gitIn(dir);
+	git("commit", "-q", "--allow-empty", "-m", "one");
+	const base = (branch = "main", cwd = dir) => execFileSync("sh", ["-c", command.replaceAll("<base>", branch)], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+	const one = git("rev-parse", "HEAD");
+	const remote = (name) => {
+		execFileSync("git", ["clone", "-q", "--bare", dir, join(dir, `${name}.git`)], { stdio: "ignore" });
+		git("remote", "add", name, join(dir, `${name}.git`));
+	};
+	assert.equal(base(), one, "a local-only project has no origin");
+	remote("origin");
+	git("commit", "-q", "--allow-empty", "-m", "unpushed");
+	assert.equal(base(), one, "a project with a remote uses the remote's branch");
+	const two = git("rev-parse", "HEAD");
+	remote("fork");
+	git("config", "branch.main.remote", "fork");
+	assert.equal(base(), two, "a base that tracks another remote uses that remote's branch");
+	git("branch", "parent", two);
+	git("config", "branch.parent.remote", "origin");
+	git("config", "branch.parent.merge", "refs/heads/main");
+	assert.equal(base("parent"), two, "an unpushed stack parent cut from origin/main is not main");
+	git("update-ref", "refs/remotes/origin/parent", one);
+	assert.equal(base("parent"), two, "a branch deleted on the remote is not read from its old tracking ref");
+	git("config", "branch.parent.remote", ".");
+	git("update-ref", "refs/heads/parent", one);
+	assert.equal(base("parent"), one, "a base that tracks a local branch is the local base");
+	const clone = join(dir, "single");
+	git("branch", "stack", one);
+	git("clone", "-q", "--single-branch", "--branch", "main", `file://${dir}`, clone);
+	gitIn(clone)("branch", "stack", one);
+	git("branch", "-f", "stack", two);
+	assert.equal(base("stack", clone), two, "a single-branch clone reads the remote's stack parent, not its stale local one");
+	for (const hostile of ["$(touch${IFS}ran)", "a;touch${IFS}ran", "a`touch${IFS}ran`", 'a"$(touch${IFS}ran)"']) {
+		git("update-ref", `refs/heads/${hostile}`, one);
+		assert.equal(base(hostile), one, hostile);
+		assert.ok(!existsSync(join(dir, "ran")), `${hostile} is a name, not a command`);
+	}
+});
+
+test("M9: babysit and shipping tasks work on PRs that exist, and a babysit report may name a blocker", () => {
+	const { dir, home, task, git } = started("watch", { playbook: "babysit" });
+	git("commit", "-q", "--allow-empty", "-m", "one");
+	const head = git("rev-parse", "HEAD");
+	assert.match(readFileSync(join(task, "brief.md"), "utf8"), /^Kind: ship\. Delivery: pr, on PRs that already exist: this task opens none of its own\.$/m);
+	const verdict = (mode, line) => put(task, { "evidence/babysit.md": `Mode: ${mode}\n\n${line} (head ${head.slice(0, 12)})\n` });
+	const run = () => check(home, "watch", undefined, head, dir);
+	verdict("check", "BLOCKER failing-checks: lint");
+	assert.equal(run(), "ok watch: 2 required files present");
+	verdict("drive", "BLOCKER failing-checks: lint");
+	assert.throws(run, /is BLOCKER, not READY or MERGED/);
+	verdict("drive", "READY");
+	assert.equal(run(), "ok watch: 2 required files present");
+	put(task, { "evidence/babysit.md": "Mode: check\n\nLooks red.\n" });
+	assert.throws(run, /latest pr-state line for \w+ is missing/, "a report still pastes what pr-state printed");
+
+	const base = { goal: "g", finish: "f" };
+	brief(home, "land", { ...base, playbook: "shipping", merge: "squash" });
+	brief(home, "look", { ...base, playbook: "babysit", kind: "scout" });
+	put(join(home, "tasks", "land"), { "report.md": REPORT, "evidence/verdicts.md": "PASS\n", "evidence/ship-pack.md": "skip: no deploy\n" });
+	assert.equal(check(home, "land", undefined, head, dir), "ok land: 3 required files present", "a run of PRs has no single head to be READY");
+	const bin = join(dir, "bin");
+	mkdirSync(bin);
+	writeFileSync(join(bin, "gh"), "#!/bin/sh\necho 'not logged in' >&2\nexit 1\n", { mode: 0o755 });
+	const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+	for (const id of ["land", "look"]) assert.throws(() => preflight(home, "standalone", id, { cwd: dir, env, globalDir: withGlobal(home, TEMPLATE) }), /gh is not logged in/, id);
+	brief(home, "own-pr", { ...base, playbook: "charting", delivery: "pr" });
+	put(join(home, "tasks", "own-pr"), { "report.md": REPORT, "evidence/babysit.md": `Mode: check\nBLOCKER draft (head ${head.slice(0, 12)})\n` });
+	assert.throws(() => check(home, "own-pr", undefined, head, dir), /is BLOCKER, not READY or MERGED/, "a lead's own PR is always driven");
+});
+
+test("M10: pr-state reads every page before it gives a verdict", () => {
+	const { dir } = scratch();
+	const bin = join(dir, "bin");
+	mkdirSync(bin);
+	const old = "2026-01-01T00:00:00Z";
+	const run = (name, conclusion = "SUCCESS") => ({ __typename: "CheckRun", name, status: "COMPLETED", conclusion });
+	const thread = (id, isResolved = true) => ({ id, isResolved, path: "a.js", line: 1 });
+	const review = (id, body, oid = "abcdef1234567890") => ({ id, submittedAt: old, body, author: { __typename: "Bot", login: "rabbit" }, commit: { oid }, reactionGroups: [] });
+	const many = (n, make) => Array.from({ length: n }, (_, i) => make(`n${i}`));
+	// The fake gh serves pages by cursor: the first page of each connection names the cursor of the second.
+	writeFileSync(join(bin, "gh"), `#!${process.execPath}
+const { readFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+if (args[1] !== "graphql") { console.log(args[1].includes("/compare/") ? '{"behind":0,"count":0,"files":[]}' : ""); process.exit(0); }
+const pages = JSON.parse(readFileSync(${JSON.stringify(join(dir, "pages.json"))}, "utf8"));
+const cursor = (name) => args.includes(name + "=next");
+const page = (name) => ({ nodes: pages[name][cursor(name) ? 1 : 0], pageInfo: name === "reviews" ? { hasPreviousPage: !cursor(name), startCursor: "next" } : { hasNextPage: !cursor(name), endCursor: "next" } });
+console.log(JSON.stringify({ data: { repository: { pullRequest: {
+	state: "OPEN", isDraft: false, baseRefName: "main", mergeable: "MERGEABLE", mergeStateStatus: "CLEAN", reviewDecision: null, headRefOid: "abcdef1234567890", updatedAt: "${old}",
+	commits: { nodes: [{ commit: { committedDate: "${old}", statusCheckRollup: { contexts: page("checks") } } }] },
+	reviewThreads: page("threads"), files: page("files"), comments: { nodes: [] }, reviews: page("reviews"),
+} } } }));
+`, { mode: 0o755 });
+	const verdict = (over = {}) => {
+		const pages = { checks: [many(100, run), [run("last")]], threads: [many(100, thread), [thread("last")]], files: [many(100, (path) => ({ path })), [{ path: "last" }]], reviews: [many(100, (id) => review(id, "")), [review("first", "fine")]], ...over };
+		writeFileSync(join(dir, "pages.json"), JSON.stringify(pages));
+		return execFileSync(process.execPath, [join(HERE, "tstack.mjs"), "pr-state", "7"], { cwd: dir, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } }).trim();
+	};
+	assert.equal(verdict(), "READY (head abcdef123456)", "over 100 resolved threads do not block for ever");
+	assert.match(verdict({ threads: [many(100, thread), [thread("PRRT_late", false)]] }), /^BLOCKER review-threads: 1 unresolved: PRRT_late a\.js:1;/);
+	assert.match(verdict({ checks: [many(100, run), [run("late", "FAILURE")]] }), /^BLOCKER failing-checks: late/);
+	assert.match(verdict({ reviews: [many(100, (id) => review(id, "")), [review("PRR_early", "Nitpick comments (2)")]] }), /^BLOCKER bot-findings: .*PRR_early \(2 nitpick\)/);
+});
+
+test("M13: no seat launches above xhigh, and check-seats names each one without stopping", () => {
+	const instances = "t3 instances: claude=claudeAgent/effort, codex=codex/reasoningEffort";
+	const models = parseModels(`lead: claude/claude-opus-5-5@max\nverify: codex/gpt-6.1-sol@ultra\nreview: claude/claude-opus-5-5@xhigh\n${instances}`);
+	for (const runtime of ["t3", "herdr"]) {
+		assert.throws(() => seat(models, "lead", runtime), /lead: claude\/claude-opus-5-5@max is above xhigh, .*change it to @xhigh in the models file/);
+		assert.equal(seat(models, "review", runtime).length, 1);
+	}
+	assert.equal(seat(models, "lead", "standalone")[0].configured, "claude/claude-opus-5-5@max", "nothing launches on standalone, so the seat is only reported");
+	const offers = (id, option, model) => ({ providerInstanceId: id, canRunChildTask: true, models: [{ id: model, options: [{ id: option, values: ["xhigh", "max", "ultra"] }] }] });
+	const caps = { providers: [offers("claudeAgent", "effort", "claude-opus-5-5"), offers("codex", "reasoningEffort", "gpt-6.1-sol")] };
+	assert.throws(() => checkSeats(models, caps, null), /lead: .*@max is above xhigh[\s\S]*verify: .*@ultra is above xhigh/);
+});
+
+test("L1: each PR's bot checkpoint and each numbered review is its own decision, and a reopened one counts by its newest file", () => {
+	const { home, task } = started("qa");
+	const ask = (name, answer = "") => put(task, { [`decisions/${name}.md`]: `# ${name}?\n\nKind: question\n${answer && `\n## Answer\n\nanswered\n${answer}\n`}` });
+	ask("bot-42");
+	ask("bot-99", "go on");
+	ask("review-01");
+	ask("review-02", "go on");
+	assert.match(status(home, "qa"), /^open decisions: 2\n  decisions\/bot-42\.md: bot-42\?\n  decisions\/review-01\.md: review-01\?$/m);
+	ask("bot-42-2", "stop");
+	ask("review-01-2", "stop");
+	assert.match(status(home, "qa"), /^open decisions: none$/m);
+	ask("bot-99-2");
+	assert.match(status(home, "qa"), /^open decisions: 1\n  decisions\/bot-99-2\.md: bot-99-2\?$/m);
+});
+
+// Two commits with different trees, for a proof that must name the right one.
+function twoTrees(dir, git) {
+	return ["1\n", "2\n"].map((text) => {
+		writeFileSync(join(dir, "a.txt"), text);
+		git("add", "a.txt");
+		git("commit", "-q", "-m", text.trim());
+		return git("rev-parse", "HEAD");
+	});
+}
+
+const ROW = "| Claim | Evidence | Verdict |\n| --- | --- | --- |\n| Works | `evidence/run.txt` | passed |\n";
+
+test("a proof's commit is read from its opening, before the table, and a date or run number is no commit", () => {
+	const { dir, home, task, git } = started("opening");
+	const [one, two] = twoTrees(dir, git);
+	put(task, { "evidence/run.txt": "ok\n" });
+	const run = (text) => {
+		put(task, { "evidence/verify.md": text });
+		return check(home, "opening", undefined, two, dir);
+	};
+	const stale = /evidence\/verify\.md names no commit with the same tree/;
+	assert.throws(() => run(`No run for the new build\n\n${ROW}\nPending rerun on ${two}\n`), stale, "a note below the table is no opening");
+	assert.throws(() => run(`No run for the new build\n\n${ROW}\nPending rerun on ${two}\n`.replaceAll("\n", "\r\n")), stale, "nor with Windows line ends");
+	assert.throws(() => run(`skip: smoke suite\n\n${ROW}\nPending rerun on ${two}\n`), stale, "a skip note does not excuse claims that name no commit");
+	assert.throws(() => run(`Head ${one}, after ${two} was reverted\n\n${ROW}`), stale);
+	for (const opening of [`20261225 Head ${two}`, `Run 12345678 Head ${two}`, `2026-12-25 Head ${two}`, `Base ${one}, head \`${two}\``, `**Head:** ${two}`, `# Verify\n\nHead SHA: \`${two.slice(0, 7)}\``, `Run 12345678 on ${two}`, two])
+		assert.equal(run(`${opening}\n\n${ROW}`), "ok opening: 1 required file present", opening);
+});
+
+test("a decision's Subject is read from its header, not from an example in its body", () => {
+	const { dir, home, task, git } = started("subject");
+	put(dir, { "design.md": "v1\n", app: "code\n" });
+	git("add", ".");
+	git("commit", "-q", "-m", "design");
+	const decide = (body) => put(task, { "decisions/design.md": `# Approve?\n\nKind: design-approval\nSubject: \`design.md\` at ${git("rev-parse", "HEAD")}\n\n## Smallest alternative\n\n${body}\n\n## Answer\n\ngranted\nyes\n` });
+	const run = () => check(home, "subject", undefined, undefined, dir);
+	decide(`Subject: \`app\` sha256 ${sha256("code\n")}`);
+	put(dir, { "design.md": "v2\n" });
+	assert.throws(run, /design\.md changed after decisions\/design\.md granted it/);
+	put(dir, { "design.md": "v1\n" });
+	decide("Subject: `design.md` at HEAD");
+	assert.equal(run(), "ok subject: 1 required file present", "a body line cannot break an honest header either");
+});
+
+test("an aggregate cites the latest attempt of each reviewer in its round, and that attempt ends DONE", () => {
+	const { home, task } = started("latest");
+	const run = () => check(home, "latest");
+	const aggregate = (label, ...results) => put(task, { [`evidence/reviews/${label}.md`]: `Head abc1234, round 1\n\n${results.map((r) => `results/${r}.md`).join("\n")}\n` });
+	put(task, { "results/review-final.md": "DONE pass\n", "briefs/review-final-r1b.md": "Review abc1234\n", "results/review-final-r1b.md": "FAILED no review\n" });
+	for (const cited of [["review-final"], ["review-final", "review-final-r1b"], ["review-final-r1b"]]) {
+		aggregate("final", ...cited);
+		assert.throws(run, /final\.md cites no reviewer that finished round 1/, cited.join(" "));
+	}
+	put(task, { "results/review-final-r1c.md": "DONE pass\n" });
+	aggregate("final", "review-final-r1b", "review-final-r1c");
+	assert.equal(run(), "ok latest: 1 required file present");
+	put(task, { "results/review-m1-standards.md": "DONE pass\n", "results/review-m1-spec.md": "FAILED timed out\n", "results/review-m1-spec-r1b.md": "DONE pass\n", "results/review-m1-spec-r2.md": "FAILED a later round\n" });
+	aggregate("m1", "review-m1-standards", "review-m1-spec-r1b");
+	assert.equal(run(), "ok latest: 1 required file present", "only the axis that failed runs again");
+});
+
+test("one reviewer covers both axes only for the final review", () => {
+	const { home, task } = started("axes");
+	put(task, { "evidence/reviews/design.md": "Head abc1234, round 1\n\nresults/review-design.md\n", "results/review-design.md": "DONE standards PASS\n" });
+	assert.throws(() => check(home, "axes"), /design\.md cites no reviewer that finished round 1: it needs results\/review-design-standards\.md and results\/review-design-spec\.md, or each/);
+	put(task, { "evidence/reviews/design.md": "Head abc1234, round 1\n\nresults/review-design-standards.md results/review-design-spec.md\n", "results/review-design-standards.md": "DONE pass\n", "results/review-design-spec.md": "DONE pass\n" });
+	assert.equal(check(home, "axes"), "ok axes: 1 required file present");
+});
+
+test("an open task that opens a PR cannot skip or fail its closing work, and a closed one can", () => {
+	const { home, task } = started("shut", { delivery: "pr" });
+	put(task, { ...closing("abc1234"), "evidence/babysit.md": "Mode: drive\n" });
+	assert.equal(check(home, "shut"), "ok shut: 5 required files present");
+	const refused = (files, reason) => {
+		put(task, files);
+		assert.throws(() => check(home, "shut"), reason);
+		put(task, closing("abc1234"));
+	};
+	refused({ "results/comment-sicko.md": "FAILED never ran\n" }, /results\/comment-sicko\.md does not end DONE in its latest attempt/);
+	for (const bare of ["skip: no time\n", "Skip: no time\n", "# Closing pass\n\nskip: no time\n"]) refused({ "evidence/closing-pass.md": bare }, /evidence\/closing-pass\.md holds only a skip: line/);
+	put(task, { "evidence/closing-pass.md": "skip: generated.js, generated\na.js: clean\n" });
+	assert.equal(check(home, "shut"), "ok shut: 5 required files present", "the order of the files does not matter");
+	refused({ "evidence/reviews/final.md": "skip: review pending\n" }, /evidence\/reviews\/final\.md holds only a skip: line/);
+	put(task, { "results/comment-sicko.md": "FAILED lost its connection\n", "results/comment-sicko-2.md": "DONE clean\n" });
+	assert.equal(check(home, "shut"), "ok shut: 5 required files present", "a retry under the next name counts, and the failed attempt keeps its file");
+	refused({ "results/comment-sicko-2.md": "FAILED again\n" }, /results\/comment-sicko\.md does not end DONE in its latest attempt, results\/comment-sicko-2\.md/);
+	rmSync(join(task, "results/comment-sicko-2.md"));
+	put(task, { "evidence/closing-pass.md": "a.js: clean\nskip: b.js, generated\n" });
+	assert.equal(check(home, "shut"), "ok shut: 5 required files present", "a skip note inside the record is fine");
+	put(task, { "evidence/closing-pass.md": "skip: closed\n", "evidence/reviews/final.md": "skip: closed\n", "results/comment-sicko.md": "FAILED never ran\n", "decisions/close.md": "Kind: close\n\n## Answer\n\ngranted\nstop\n" });
+	assert.equal(check(home, "shut"), "ok shut: 2 required files present");
+	const local = started("local", { playbook: "opening-a-pr" });
+	put(local.task, { ...closing("abc1234"), "evidence/reviews/final.md": "skip: a one-line docs change\n" });
+	assert.equal(check(local.home, "local"), "ok local: 4 required files present", "a local task may skip its review");
+});
+
+test("a skip line or a citation inside a code block is an example, in a proof as in a decision", () => {
+	const { dir, home, task, git } = started("fenced", {}, PROVING);
+	const [, two] = twoTrees(dir, git);
+	const run = () => check(home, "fenced", undefined, two, dir);
+	const fence = "\n```text\nskip: smoke suite\n```\n";
+	put(task, { "evidence/verify.md": `Head ${two}\n\n${ROW.replace("run.txt", "../brief.md")}${fence}` });
+	assert.throws(run, /which is not under evidence\//);
+	put(task, { "evidence/verify.md": `Head ${two}\n\n${ROW}${fence}` });
+	assert.throws(run, /cites evidence\/run\.txt, which is missing or empty/);
+	put(task, { "evidence/verify.md": `No surface.\n${fence}` });
+	assert.throws(run, /names no commit with the same tree/);
+	put(task, { "evidence/verify.md": "skip: docs only\n" });
+	assert.equal(run(), "ok fenced: 2 required files present");
+	put(task, { "evidence/verify.md": `Head ${two}\n\n${ROW}${fence}`, "evidence/run.txt": "ok\n" });
+	assert.equal(run(), "ok fenced: 2 required files present", "pasted output beside real evidence does no harm");
+});
+
+test("the fix's worker is the one whose brief lists tdd under SKILLS", () => {
+	const { home, task } = started("skills", {}, "1. Fix it.\n   Artifact: `evidence/fix.md`\n");
+	put(task, {
+		"briefs/code.md": "GOAL fix it\nSKILLS tdd\n",
+		"results/code.md": "FAILED no code\n",
+		"briefs/why.md": "SKILLS why\nSCOPE investigate why the tdd test was removed, read-only\n",
+		"briefs/how.md": "Skills: how\nScope: explain the tdd skill\n",
+		"results/how.md": "DONE explained\n",
+		"results/why.md": "DONE history\n",
+		"evidence/fix.md": "briefs/code.md results/code.md briefs/why.md results/why.md briefs/how.md results/how.md\n",
+	});
+	assert.throws(() => check(home, "skills", 1), /cites no result that ends DONE from a worker whose cited brief lists the tdd skill/);
+	put(task, { "results/code.md": "DONE fixed\n" });
+	for (const brief of ["SKILLS       /home/me/.claude/skills/tdd/SKILL.md\nFORBIDDEN    no Git writes\n", "## SKILLS\n\n- `/s/how/SKILL.md`\n- `/s/tdd/SKILL.md`\n\n## FORBIDDEN\n\nno Git\n", "**Skills:** how, tdd\n", "GOAL fix it. SCOPE a.js. SKILLS tdd. VERIFY npm test.\n", "CONTEXT see SKILLS below for prerequisites\nACCEPTANCE it works\nSKILLS /s/tdd/SKILL.md\n"]) {
+		put(task, { "briefs/code.md": brief });
+		assert.equal(check(home, "skills", 1), "ok skills: 1 required file present", brief);
+	}
+	put(task, { "briefs/code.md": "SKILLS tdd\n", "results/code.md": "FAILED no code\n" });
+	for (const brief of ["SKILLS /w/tdd-migration/skills/why/SKILL.md\n", "SKILLS /w/tdd/skills/why/SKILL.md\n", "CONTEXT See the SKILLS entry for tdd in the old brief.\nACCEPTANCE an answer\nSKILLS why\n"]) {
+		put(task, { "briefs/why.md": brief });
+		assert.throws(() => check(home, "skills", 1), /cites no result that ends DONE from a worker/, brief);
+	}
+});
+
+test("a plan check's summary must follow its own last path line", () => {
+	const { dir, home, task } = started("cutoff");
+	const run = () => check(home, "cutoff", undefined, undefined, dir);
+	put(dir, { "spec.md": "v1\n" });
+	const line = (text) => `${join(dir, "spec.md")} sha256 ${sha256(text)}\n`;
+	const clean = `${line("v1\n")}phase 1: 3 boxes\n1 phase sections, 0 problems\n`;
+	put(task, { "evidence/check-plan.md": `\`\`\`text\n${clean}\`\`\`\n\nRun on the granted spec.\n` });
+	assert.equal(run(), "ok cutoff: 1 required file present", "a fence and a note around the output are fine");
+	put(dir, { "spec.md": "broken\n" });
+	put(task, { "evidence/check-plan.md": `${clean}${line("broken\n")}` });
+	assert.throws(run, /not a clean check-plan\.mjs run/, "a run cut off before its summary proves nothing");
+});
+
+test("only a close decision closes a task", () => {
+	const { home, task } = started("ask", {}, "1. Fix it.\n   Artifact: `evidence/fix.md`\n");
+	put(task, { "evidence/fix.md": "skip: no fix\n", "decisions/close.md": "# Close it?\n\nKind: question\n\n## Answer\n\ngranted\nok\n" });
+	assert.throws(() => check(home, "ask"), /a skip: line does not excuse it/);
+	assert.match(status(home, "ask"), /^closed: no$/m);
+	put(task, { "decisions/close.md": "# Close it?\n\nKind: close\n\n## Answer\n\ngranted\nok\n" });
+	assert.equal(check(home, "ask"), "ok ask: 2 required files present");
+});
+
+test("a babysit task's mode is its last Mode line, read whole", () => {
+	const { dir, home, task, git } = started("mode", { playbook: "babysit" });
+	git("commit", "-q", "--allow-empty", "-m", "one");
+	const head = git("rev-parse", "HEAD");
+	const run = (...modes) => {
+		put(task, { "evidence/babysit.md": `${modes.map((m) => `Mode: ${m}\n`).join("WAITING checks\n")}BLOCKER failing-checks: lint (head ${head.slice(0, 12)})\n` });
+		return check(home, "mode", undefined, head, dir);
+	};
+	for (const modes of [["check", "drive"], ["check-only-previously"], ["check, then drive"], ["fast"], ["check", ""], ["check", "  "]]) assert.throws(() => run(...modes), /is BLOCKER, not READY or MERGED/, modes.join());
+	for (const modes of [["drive", "check"], ["`check`"], ["threads-only"], ["Background"]]) assert.equal(run(...modes), "ok mode: 2 required files present", modes.join());
+});
+
+// Runs pr-state against a fake gh that serves these PRs in order and repeats the last, and counts the GraphQL reads.
+function prReads(...prs) {
+	const { dir } = scratch();
+	put(dir, { "prs.json": JSON.stringify(prs), "bin/gh": "" });
+	writeFileSync(join(dir, "calls"), "");
+	rmSync(join(dir, "bin/gh"));
+	writeFileSync(join(dir, "bin/gh"), `#!${process.execPath}
+const { readFileSync, appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+if (args[1] !== "graphql") { console.log(args[1].includes("/compare/") ? '{"behind":0,"count":0,"files":[]}' : ""); process.exit(0); }
+const calls = readFileSync("calls", "utf8").length;
+if (calls >= 12) { console.error("fixture limit reached"); process.exit(1); }
+appendFileSync("calls", "x");
+const prs = JSON.parse(readFileSync("prs.json", "utf8"));
+console.log(JSON.stringify({ data: { repository: { pullRequest: prs[Math.min(calls, prs.length - 1)] } } }));
+`, { mode: 0o755 });
+	const out = { said: "", refused: "" };
+	try {
+		out.said = execFileSync(process.execPath, [join(HERE, "tstack.mjs"), "pr-state", "42"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}` } }).trim();
+	} catch (err) {
+		assert.equal(err.status, 1, err.stderr);
+		out.refused = err.stderr.trim();
+	}
+	return { ...out, calls: readFileSync(join(dir, "calls"), "utf8").length };
+}
+
+const whole = (nodes = []) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
+const partial = (endCursor, nodes = []) => ({ nodes, pageInfo: { hasNextPage: true, endCursor } });
+const pagedPr = (over = {}, checks = whole([{ __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "SUCCESS" }])) => ({
+	state: "OPEN", isDraft: false, baseRefName: "main", mergeable: "MERGEABLE", mergeStateStatus: "CLEAN", reviewDecision: null, headRefOid: "abcdef1234567890", updatedAt: "2026-01-01T00:00:00Z",
+	commits: { nodes: [{ commit: { committedDate: "2026-01-01T00:00:00Z", statusCheckRollup: checks && { contexts: checks } } }] },
+	reviewThreads: whole(), files: whole(), comments: { nodes: [] }, reviews: { nodes: [], pageInfo: { hasPreviousPage: false, startCursor: null } }, ...over,
+});
+
+test("pr-state reports a merged or closed PR without its unread pages", () => {
+	for (const state of ["MERGED", "CLOSED"]) assert.match(prReads(pagedPr({ state, reviewThreads: partial(null) })).said, new RegExp(`^${state}`));
+});
+
+test("pr-state refuses a page GitHub cut short instead of reading it as empty", () => {
+	const first = pagedPr({ reviewThreads: partial("T1") });
+	for (const reviewThreads of [undefined, null, { nodes: null, pageInfo: { hasNextPage: false } }, { nodes: [] }, { nodes: [], pageInfo: {} }]) {
+		const read = prReads(first, pagedPr({ reviewThreads }));
+		assert.match(read.refused, /incomplete list of the PR's threads/, JSON.stringify(reviewThreads));
+	}
+	assert.match(prReads(pagedPr({ files: partial(null) })).refused, /incomplete list of the PR's files/, "a promised page needs its cursor");
+	assert.match(prReads(pagedPr({ reviews: { nodes: [], pageInfo: { hasPreviousPage: true, startCursor: null } } })).refused, /incomplete list of the PR's reviews/, "older reviews could hold a bot's findings on this head");
+	assert.match(prReads(pagedPr({ commits: { nodes: [] } })).refused, /incomplete list of the PR's checks/);
+	const lint = [{ __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "FAILURE" }];
+	assert.match(prReads(pagedPr({}, partial("c1", lint)), pagedPr({}, null)).refused, /incomplete list of the PR's checks/, "a promised page of checks cannot turn into no checks");
+	assert.match(prReads(pagedPr({}, null)).said, /^READY ci-none/, "a head with no checks has no rollup, which is a whole answer");
+});
+
+test("pr-state judges a PR by its last page read, so a late review or failing check on the same head counts", () => {
+	const threads = (cursor) => ({ reviewThreads: cursor ? partial(cursor) : whole() });
+	assert.equal(prReads(pagedPr(threads("T1")), pagedPr(threads("T2")), pagedPr(threads())).said, "READY (head abcdef123456)");
+	const objected = { reviewDecision: "CHANGES_REQUESTED" };
+	assert.match(prReads(pagedPr(threads("T1")), pagedPr({ ...threads("T2"), ...objected }), pagedPr({ ...threads(), ...objected })).said, /^BLOCKER changes-requested/);
+	const failing = whole([{ __typename: "CheckRun", name: "lint", status: "COMPLETED", conclusion: "FAILURE" }]);
+	assert.match(prReads(pagedPr(threads("T1")), pagedPr(threads("T2"), failing), pagedPr(threads(), failing)).said, /^BLOCKER failing-checks: lint/);
+	const open = { id: "PRRT_1", isResolved: false, path: "a.js", line: 1 };
+	const read = prReads(pagedPr({ reviewThreads: partial("T1", [open]), files: partial("F1") }), pagedPr({ reviewThreads: whole(), files: partial("F2") }), pagedPr({ reviewThreads: partial("T1"), files: whole() }));
+	assert.match(read.said, /^BLOCKER review-threads: 1 unresolved: PRRT_1 a\.js:1/, "a list that finished early keeps every page while another goes on");
+	assert.equal(read.calls, 3);
+});
+
+test("pr-state stops on a repeated cursor and restarts once at most when the head moves", () => {
+	const stuck = prReads(pagedPr({ reviewThreads: partial("same") }));
+	assert.match(stuck.refused, /repeated a cursor in the PR's threads/);
+	assert.equal(stuck.calls, 2);
+	const on = (headRefOid, more) => pagedPr({ headRefOid, reviewThreads: more ? partial("T1") : whole() });
+	const [a, b] = ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"];
+	assert.equal(prReads(on(a, true), on(b), on(b, true), on(b)).said, "READY (head bbbbbbbbbbbb)");
+	const moving = prReads(on(a, true), on(b, true), on(a, true), on(b, true));
+	assert.match(moving.refused, /head or base moved twice/);
+	assert.equal(moving.calls, 4);
+	const retargeted = prReads(on(a, true), pagedPr({ headRefOid: a, baseRefName: "release" }), pagedPr({ headRefOid: a, baseRefName: "release" }));
+	assert.equal(retargeted.calls, 3, "a new base starts the read again, so the files and the compare name the same base");
+});
+
+test("an evidence path may hold a space", () => {
+	const { home, task } = started("spaced", { design: "mock.png" }, PROVING);
+	put(task, { "evidence/real proof.txt": "ok\n", "evidence/verify.md": ROW.replace("run.txt", "real proof.txt") });
+	assert.equal(check(home, "spaced", 1), "ok spaced: 1 required file present");
+	put(task, { "evidence/run.sh": "echo ok\n", "evidence/verify.md": `${ROW.replace("run.txt", "real proof.txt")}\nRun \`evidence/run.sh --all\` again.\n` });
+	assert.equal(check(home, "spaced", 1), "ok spaced: 1 required file present", "a command with arguments is no citation");
+	put(task, { "evidence/verify.md": ROW.replace("run.txt", "run.sh --all") });
+	assert.throws(() => check(home, "spaced", 1), /cites no file under evidence\//, "and it is no evidence either");
+	put(task, { "evidence/verify.md": ROW.replace("run.txt", "no proof.txt") });
+	assert.throws(() => check(home, "spaced", 1), /cites evidence\/no proof\.txt, which is missing or empty/);
+});
+
+test("check and status judge a reopened question by the same newest file", () => {
+	const { home, task } = started("dive", { kind: "scout" }, "1. Pick.\n   Artifact: `decisions/reuse.md`\n");
+	const decide = (name, answer) => put(task, { [`decisions/${name}.md`]: `# Reuse?\n\nKind: question\n\n## Answer\n\n${answer}\n` });
+	put(task, { "decisions/away.md": "Kind: away\n\n## Answer\n\ngranted\nafk\n" });
+	decide("reuse", "taken\nthe code, under `decisions/away.md`");
+	assert.throws(() => check(home, "dive"), /decisions\/reuse\.md is a question the playbook names/);
+	decide("reuse-2", "answered\nideas only");
+	assert.equal(check(home, "dive"), "ok dive: 2 required files present");
+	assert.match(status(home, "dive"), /^open decisions: none$/m);
+	decide("reuse-2", "taken\nthe code, under `decisions/away.md`");
+	assert.throws(() => check(home, "dive"), /decisions\/reuse-2\.md is a question the playbook names/);
+	assert.match(status(home, "dive"), /^open decisions: 1$/m);
 });

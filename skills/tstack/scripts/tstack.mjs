@@ -32,23 +32,39 @@ const DELEGATED = new Set(["evidence/dispatch.md", "evidence/fix.md"]);
 // A step that delegates only on some paths, such as modernize's rework: held like a fix unless it has a skip: line.
 const MAYBE_DELEGATED = new Set(["evidence/rework.md"]);
 const RESULT = /\bresults\/[a-z0-9][a-z0-9.-]*\.md\b/g;
+const BRIEF = /\bbriefs\/[a-z0-9][a-z0-9.-]*\.md\b/g;
 const PROOF = "evidence/verify.md";
-const CITED = /`(evidence\/[^`\s]+)`/g;
+const CITED = /`(evidence\/[^`\r\n]+)`/g;
 const SKIPPED = /^\s*skip:\s*\S/im;
 // A whole file skipped: its first line is the skip line, so a stray skip note inside a finished file excuses nothing.
 const WHOLLY_SKIPPED = /^\s*skip:\s*\S/;
 const PR_VERDICT = /^(READY|MERGED|WAITING|BLOCKER|CLOSED)\b.*\(head ([0-9a-f]{12})\)\s*$/gm;
 const LOOSE_COMMIT = /^Subject:[^\n`]*`[^`]+`\s+at\s+(?![0-9a-f]{7,40}\b)(\S+)/im;
 const ANSWERED = /^##\s+Answer\s*\n+\s*(granted|answered)\b/im;
-const QUESTION = /^Kind:\s*question\s*$/im;
 const ANSWERED_QUESTION = /^##\s+Answer\s*\n+\s*answered\b/im;
 const ANSWERED_OR_DENIED = /^##\s+Answer\s*\n+\s*(granted|answered|denied)\b/im;
 const REVIEW_ROUNDS = 3;
-const VERDICT = /^(DONE|BLOCKED|FAILED)\b/m;
+const VERDICT = /^(DONE|BLOCKED|FAILED)\b/;
 const HASHED_SUBJECT = /^Subject:[^\n`]*`([^`]+)`[^\n]*?\b([0-9a-f]{64})\b/im;
 const COMMITTED_SUBJECT = /^Subject:[^\n`]*`([^`]+)`[^\n]*?\b([0-9a-f]{7,40})\b/im;
+// A table's header line and the separator below it.
+const TABLE_START = /^.*\|.*\r?\n[ \t]*\|?[ \t]*:?-+:?[ \t]*\|/m;
+const HEAD_FIELD = /\bhead(?:\s+(?:sha|commit))?[^0-9a-z\n]*([0-9a-f]{7,40})\b/gi;
+// A brief's SKILLS field, up to the next heading or the next field of dispatch.md's template. A one-paragraph brief names its fields inline, in capitals.
+const FIELDS = "goal|scope|context|acceptance|verify|forbidden|report";
+const SKILLS_FIELD = new RegExp(`^\\W*skills\\b([\\s\\S]*?)(?=^#|^\\W*(?:${FIELDS})\\b|$(?![\\s\\S]))`, "im");
+const SKILLS_INLINE = new RegExp(`\\bSKILLS\\b([\\s\\S]*?)(?=\\b(?:${FIELDS.toUpperCase()})\\b|$)`);
+// The skill's own name or its SKILL.md, not a folder further up another skill's path.
+const TDD = /(?<![\w.-])tdd(?:\/SKILL\.md)?(?![\w/-])/;
 const REVIEW_HEAD = /^Head ([0-9a-f]{7,40}), round (\d+)\s*$/;
-const CHECKED_SPEC = /^(\/\S+) sha256 ([0-9a-f]{64})$/m;
+const CHECKED_SPEC = /^(\/.+) sha256 ([0-9a-f]{64})$/gm;
+const PLAN_SUMMARY = /^\d+ phase sections?, (\d+) problems$/gm;
+// The kind each document gate needs, so its file cannot choose a weaker one.
+const GATE_KINDS = new Map([["design", "design-approval"], ["spec", "spec-approval"]]);
+// Playbooks that work on PRs that already exist, so their task opens none of its own.
+const EXISTING_PRS = new Set(["babysit", "shipping"]);
+// The babysit modes that end in a report, whatever the verdict. drive, the default, ends at merge-ready.
+const REPORT_MODES = new Set(["background", "threads-only", "check"]);
 // A proof that reuses an earlier run records the comparison as this command, and check --head runs it again against the head.
 const REUSED = /`git diff --quiet ([0-9a-f]{7,40}) \S+ -- ([^`]+)`/g;
 const LIST_ITEM = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*\S)\s*$/;
@@ -60,7 +76,8 @@ const PUSH = {
 	stage: "Push the task branch after each verified stage commit, whatever the delivery.",
 	word: "Push nothing until the human says so, not even the push that opens a PR.",
 };
-const MERGE_METHODS = ["squash", "merge", "rebase"];const AWAY_GRANT = /^away(-\d+)?\.md$/;
+const MERGE_METHODS = ["squash", "merge", "rebase"];
+const AWAY_GRANT = /^away(-\d+)?\.md$/;
 const CITED_GRANT = /\bdecisions\/(away(?:-\d+)?\.md)\b/;
 
 export class Refusal extends Error {}
@@ -199,7 +216,8 @@ export function brief(home, id, opts) {
 	for (const key of ["playbook", "goal", "finish"]) if (!opts[key]) throw new Usage(`--${key} is required`);
 	if (!ID.test(opts.playbook)) throw new Usage(`--playbook must be a playbook name: ${opts.playbook}`);
 	const kind = opts.kind ?? "ship";
-	const delivery = opts.delivery ?? "local-only";
+	const existing = EXISTING_PRS.has(opts.playbook);
+	const delivery = opts.delivery ?? (existing && kind === "ship" ? "pr" : "local-only");
 	if (!["ship", "scout"].includes(kind)) throw new Usage(`--kind must be ship or scout: ${kind}`);
 	if (!["local-only", "pr"].includes(delivery)) throw new Usage(`--delivery must be local-only or pr: ${delivery}`);
 	if (kind === "scout" && delivery === "pr") throw new Usage("a scout writes report.md and never opens a PR");
@@ -228,7 +246,7 @@ export function brief(home, id, opts) {
 		"",
 		`Goal: ${opts.goal}`,
 		`Finish: ${opts.finish}`,
-		`Kind: ${kind}. Delivery: ${delivery}.`,
+		`Kind: ${kind}. Delivery: ${delivery}${existing ? ", on PRs that already exist: this task opens none of its own" : ""}.`,
 		...(opts.design ? [`Design source: ${opts.design}. Prove the change against it, as the Prove against a design section of ${join(SKILL_DIR, "references", "proof.md")} says.`] : []),
 		...(opts.acceptance ? [`Acceptance: ${opts.acceptance}. ${ACCEPTANCE[opts.acceptance]}`] : []),
 		...(opts.push ? [`Push: ${opts.push}. ${PUSH[opts.push]}`] : []),
@@ -277,9 +295,31 @@ function readTask(taskDir) {
 	return task;
 }
 
-// A decision counts with a granted answer, and any other artifact once it is not blank.
+// What a named decision still lacks, from its newest revision, or "" when it counts.
+function gateGap(taskDir, path) {
+	const family = path.match(/^decisions\/([a-z0-9][a-z0-9-]*)\.md$/)?.[1];
+	return decisionGap(family, latestDecision(taskDir, family)?.text ?? "");
+}
+
+// A decision counts once it is answered as its gate needs, and any other artifact once it is not blank.
 function present(taskDir, path, text) {
-	return path.startsWith("decisions/") ? !decisionGap(prose(latestDecision(taskDir, path, text))) : Boolean(text.trim());
+	return path.startsWith("decisions/") ? !gateGap(taskDir, path) : Boolean(text.trim());
+}
+
+// Whether the task ends in a PR of its own.
+const opensPr = (task) => task.delivery === "pr" && !EXISTING_PRS.has(task.playbook);
+
+// Whether the text holds a skip line of its own, outside any pasted output.
+const skipped = (text) => SKIPPED.test(prose(text));
+
+// The cleanup and review a new PR needs were really done: a worker's result ends DONE, and a record holds more than skip lines, in any order.
+function closingGaps(taskDir, path, text) {
+	if (path.startsWith("results/")) {
+		const latest = latestRevisions(taskDir, "results").get(path.slice("results/".length, -".md".length));
+		return resultVerdict(taskDir, latest) === "DONE" ? [] : [`does not end DONE in its latest attempt, results/${latest}: run that worker again under its next name`];
+	}
+	const records = prose(text).split("\n").filter((line) => line.trim() && !/^\s*(#|skip:)/i.test(line));
+	return records.length ? [] : ["holds only a skip: line, and a task that opens a PR cannot skip it"];
 }
 
 export function check(home, id, through, head, cwd = process.cwd(), globalDir = globalHome()) {
@@ -290,47 +330,91 @@ export function check(home, id, through, head, cwd = process.cwd(), globalDir = 
 	const wanted = task.steps
 		.filter((s) => through === undefined || s.n <= through)
 		.flatMap((s) => s.artifacts.map((path) => ({ step: `step ${s.n}${s.added ? " (added to the playbook after the brief)" : ""}`, path })));
-	if (through === undefined) {
-		if (task.delivery === "pr") wanted.push({ step: "pr delivery", path: "evidence/babysit.md" });
+	const closed = closedBy(taskDir);
+	const final = through === undefined;
+	// Whatever the playbook, a new PR gets Opening a PR's cleanup and review, unless the task closed with nothing to merge.
+	const closing = opensPr(task) && !closed ? parseSteps(readFileSync(join(SKILL_DIR, "playbooks", "opening-a-pr.md"), "utf8")).flatMap((s) => s.artifacts) : [];
+	if (final) {
+		for (const path of opensPr(task) ? [...closing, "evidence/babysit.md"] : []) if (!wanted.some((w) => w.path === path)) wanted.push({ step: "pr delivery", path });
 		wanted.push({ step: "final report", path: "report.md" });
 	}
 	const problems = [];
-	const closed = GRANTED.test(prose(readIfFile(insideTask(taskDir, "decisions/close.md"))));
 	for (const { step, path } of wanted) {
 		const full = insideTask(taskDir, path);
 		const text = existsSync(full) && statSync(full).isFile() ? readFileSync(full, "utf8") : "";
 		if (waived(closed, path, text)) continue;
 		if (!present(taskDir, path, text))
-			problems.push(`missing ${step}: ${path}${path.startsWith("decisions/") ? decisionGap(prose(latestDecision(taskDir, path, text))) : ""}`);
+			problems.push(`missing ${step}: ${path}${path.startsWith("decisions/") ? gateGap(taskDir, path) : ""}`);
 		else if (path === PROOF) problems.push(...proofGaps(taskDir, text, Boolean(task.design)).map((gap) => `${step}: ${path} ${gap}`));
 		else if (DELEGATED.has(path)) problems.push(...delegationGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
-		else if (MAYBE_DELEGATED.has(path) && !SKIPPED.test(text)) problems.push(...delegationGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
+		else if (closing.includes(path)) problems.push(...closingGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
+		else if (MAYBE_DELEGATED.has(path) && !skipped(text)) problems.push(...delegationGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
 		else if (path === "report.md") problems.push(...reportGaps(text));
 	}
-	if (through === undefined) problems.push(...workerGaps(taskDir), ...lockGaps(home, id, globalDir));
-	if (head !== undefined) problems.push(...headGaps(taskDir, head, cwd, task.delivery === "pr" && through === undefined, closed));
-	problems.push(...reviewCapGaps(taskDir, closed), ...staleGaps(taskDir, cwd, closed), ...awayGaps(taskDir));
+	// A proof no step names, such as one the lead wrote for a playbook without a proving step, is still held to its shape.
+	const proof = readIfFile(insideTask(taskDir, PROOF));
+	if (final && !closed && proof.trim() && !wanted.some((w) => w.path === PROOF)) problems.push(...proofGaps(taskDir, proof, Boolean(task.design)).map((gap) => `${PROOF} ${gap}`));
+	if (final) problems.push(...workerGaps(taskDir), ...lockGaps(home, id, globalDir));
+	if (head !== undefined) problems.push(...headGaps(taskDir, head, cwd, final ? task : undefined, closed));
+	problems.push(...reviewGaps(taskDir, closed), ...staleGaps(taskDir, cwd, closed), ...awayGaps(taskDir, namedDecisions(task)));
 	if (problems.length) throw new Refusal(problems.join("\n"));
 	return `ok ${id}: ${wanted.length} required file${wanted.length === 1 ? "" : "s"} present`;
 }
 
-// A gate a playbook names needs a granted answer, and a question it names needs an answered one.
-function decisionGap(text) {
-	// The Kind comes from the header above the first ## section, so a Proposal line cannot change what the gate needs.
-	if (QUESTION.test(text.split(/^##\s/m)[0])) return ANSWERED_QUESTION.test(text) ? "" : " with the human's answer";
-	return GRANTED.test(text) ? "" : " with a granted answer";
+// The lines above a decision's first ## section, so a line in its Proposal cannot change what it needs.
+const header = (text) => text.split(/^##\s/m)[0];
+
+const kindOf = (text) => header(text).match(/^Kind:[^a-z\n]*([a-z-]+)/im)?.[1].toLowerCase();
+
+// The document a decision names, with the SHA-256 or the commit of the version the human was asked about.
+function subjectOf(text) {
+	const hashed = header(text).match(HASHED_SUBJECT);
+	if (hashed) return { path: hashed[1], hash: hashed[2] };
+	const committed = header(text).match(COMMITTED_SUBJECT);
+	return committed ? { path: committed[1], commit: committed[2] } : undefined;
 }
 
-// A gate denied and reopened as <name>-2, -3 and so on is decided by its highest-numbered file.
-function latestDecision(taskDir, path, text) {
-	const name = path.match(/^decisions\/([a-z0-9][a-z0-9-]*?)\.md$/)?.[1];
-	const dir = join(taskDir, "decisions");
-	if (!name || !existsSync(dir) || !text.trim()) return text;
-	const later = readdirSync(dir)
-		.map((f) => ({ f, n: Number(f.match(new RegExp(`^${name}-(\\d+)\\.md$`))?.[1] ?? 0) }))
-		.filter((d) => d.n > 1)
-		.sort((a, b) => b.n - a.n)[0];
-	return later ? readIfFile(insideTask(taskDir, `decisions/${later.f}`)) : text;
+// A gate a playbook names needs a granted answer, and a question it names needs an answered one.
+function decisionGap(family, text) {
+	const kind = kindOf(text);
+	const expected = GATE_KINDS.get(family);
+	if (!expected && kind === "question") return ANSWERED_QUESTION.test(text) ? "" : " with the human's answer";
+	if (!GRANTED.test(text)) return " with a granted answer";
+	if (expected && kind !== expected) return ` with the line Kind: ${expected}`;
+	if (expected && !subjectOf(text)) return " with a Subject line that names its document in backticks and the commit SHA or SHA-256 the human approved";
+	return "";
+}
+
+// A decision file's family and revision: design-2.md is revision 2 of design, while bot-42.md, review-01.md and review-amend-1.md each open a family of their own.
+function revision(name) {
+	const m = name.match(/^((?:bot|review|review-amend)-\d+|.+?)(?:-(\d+))?\.md$/);
+	return m ? { name, family: m[1], n: Number(m[2] ?? 1) } : undefined;
+}
+
+// A gate denied and reopened as <name>-2, -3 and so on is decided by its highest-numbered file, and a revision needs its original.
+function latestDecision(taskDir, family) {
+	const read = (name) => prose(readIfFile(insideTask(taskDir, `decisions/${name}`)));
+	if (!family || !read(`${family}.md`).trim()) return undefined;
+	const name = latestRevisions(taskDir).get(family);
+	return { path: `decisions/${name}`, text: read(name) };
+}
+
+// The newest file of each family in a task folder, such as design-2.md over design.md. check and status both judge a decision by it.
+function latestRevisions(taskDir, folder = "decisions") {
+	const newest = new Map();
+	for (const { name, family, n } of mdFiles(join(taskDir, folder)).map(revision).filter(Boolean)) if (!(newest.get(family)?.n >= n)) newest.set(family, { name, n });
+	return new Map([...newest].map(([family, { name }]) => [family, name]));
+}
+
+// The path of the granted decision that closes this task, or undefined while it is open.
+function closedBy(taskDir) {
+	const close = latestDecision(taskDir, "close");
+	return close && GRANTED.test(close.text) && (kindOf(close.text) ?? "close") === "close" ? close.path : undefined;
+}
+
+// The families of the decisions the task's playbook names.
+function namedDecisions(task) {
+	return new Set(task.steps.flatMap((s) => s.artifacts).filter((path) => path.startsWith("decisions/")).map((path) => revision(path.slice("decisions/".length))?.family));
 }
 
 const plain = (cell) => cell.replace(/[*_`~]/g, "").trim().toLowerCase();
@@ -354,32 +438,52 @@ function tableRows(markdown) {
 	return rows;
 }
 
-function proofGaps(taskDir, text, design) {
+// What a proof's citation points at. Only a file under evidence/ other than the proof is evidence, however its path is spelled.
+function citation(taskDir, path) {
+	const full = insideTask(taskDir, path);
+	// A command with arguments, such as `evidence/run.sh --all`, starts with a file that exists.
+	if (!hasContent(full)) return /\s/.test(path) && hasContent(insideTask(taskDir, path.split(/\s/)[0])) ? "command" : "missing";
+	const [stat, proof] = [statSync(full), statSync(join(taskDir, PROOF))];
+	if (stat.ino === proof.ino && stat.dev === proof.dev) return "proof";
+	if (relative(realpathSync(join(taskDir, "evidence")), realpathSync(full)).startsWith("..")) return "outside";
+	return stat.isFile() ? "file" : "folder";
+}
+
+function proofGaps(taskDir, markdown, design) {
+	const text = prose(markdown);
 	// The verdict is the column headed Verdict, or the last column when no header says so.
 	const claims = tableRows(text).map(({ header, width, cells }) => ({ cells, said: plain(cells[header.includes("verdict") ? header.indexOf("verdict") : width - 1] ?? "") }));
 	const failed = claims.filter(({ said }) => said === "failed").map(({ cells }) => `has a failed claim: ${cells[0]}: repair it and prove it again, or ask the human`);
 	if (failed.length) return failed;
+	if (skipped(text)) return [];
+	const cited = new Map([...text.matchAll(CITED)].map((m) => [m[1], citation(taskDir, m[1])]));
+	const paths = (kind) => [...cited.keys()].filter((path) => cited.get(path) === kind);
+	const citesFile = (part) => [...part.matchAll(CITED)].some((m) => ["file", "missing"].includes(cited.get(m[1])));
 	// Against a design, every claim but a blocked one shows its side-by-side.
-	const uncited = design ? claims.filter(({ said, cells }) => said !== "blocked" && ![...cells.join(" | ").matchAll(CITED)].some((m) => m[1] !== PROOF)).map(({ cells }) => cells[0]) : [];
-	if (SKIPPED.test(text)) return [];
-	const cited = [...new Set([...text.matchAll(CITED)].map((m) => m[1]))].filter((path) => path !== PROOF);
-	if (!cited.length) return ["cites no file under evidence/ and has no skip: line (see references/proof.md)"];
+	const uncited = design ? claims.filter(({ said, cells }) => said !== "blocked" && !citesFile(cells.join(" | "))).map(({ cells }) => cells[0]) : [];
 	return [
+		...(design && !claims.length ? ["has no table of claims: a task with a design source proves each screen in a row (see references/proof.md)"] : []),
+		...(citesFile(text) ? [] : ["cites no file under evidence/ and has no skip: line (see references/proof.md)"]),
 		...uncited.map((claim) => `has a claim that cites no file under evidence/: ${claim}: a task with a design source shows a side-by-side of the design and the built screen in every row (see references/proof.md)`),
-		...cited.filter((path) => !hasContent(insideTask(taskDir, path))).map((path) => `cites ${path}, which is missing or empty`),
+		...paths("missing").map((path) => `cites ${path}, which is missing or empty`),
+		...paths("outside").map((path) => `cites ${path}, which is not under evidence/`),
 	];
 }
 
 function delegationGaps(taskDir, path, text) {
-	const cited = [...new Set(prose(text).match(RESULT) ?? [])];
-	if (!cited.length) return [`cites no results/<name>.md: this step delegates${DELEGATED.has(path) ? ", and a skip: line does not excuse it" : " unless it holds a skip: line"}`];
-	const verdicts = cited.map((r) => [...readIfFile(insideTask(taskDir, r)).matchAll(new RegExp(VERDICT, "gm"))].at(-1)?.[1]);
-	const gaps = cited.filter((r, i) => !verdicts[i]).map((r) => `cites ${r}, which has no DONE, BLOCKED or FAILED line`);
-	if (!gaps.length && !verdicts.includes("DONE")) gaps.push("cites no result that ends DONE: the work this step delegates never finished");
-	if (path !== "evidence/dispatch.md") {
-		const briefs = (prose(text).match(/\bbriefs\/[a-z0-9][a-z0-9.-]*\.md\b/g) ?? []).map((b) => readIfFile(insideTask(taskDir, b)));
-		if (!briefs.some((b) => /\btdd\b/.test(b))) gaps.push("cites no brief under briefs/ that lists the tdd skill");
-	}
+	const names = (pattern) => [...new Set(prose(text).match(pattern) ?? [])].map((p) => p.slice(p.indexOf("/") + 1));
+	const results = names(RESULT);
+	if (!results.length) return [`cites no results/<name>.md: this step delegates${DELEGATED.has(path) ? ", and a skip: line does not excuse it" : " unless it holds a skip: line"}`];
+	const gaps = results.filter((name) => !resultVerdict(taskDir, name)).map((name) => `cites results/${name}, which has no DONE, BLOCKED or FAILED line at its end`);
+	const done = results.filter((name) => resultVerdict(taskDir, name) === "DONE");
+	if (path === "evidence/dispatch.md") return gaps.length || done.length ? gaps : ["cites no result that ends DONE: the work this step delegates never finished"];
+	// The worker that wrote the fix is the one whose brief lists tdd under SKILLS, so another worker's success does not stand in for it.
+	const builders = names(BRIEF).filter((name) => {
+		const brief = readIfFile(insideTask(taskDir, `briefs/${name}`));
+		return TDD.test((brief.match(SKILLS_FIELD) ?? brief.match(SKILLS_INLINE))?.[1]);
+	});
+	if (!builders.length) gaps.push("cites no brief under briefs/ that lists the tdd skill under SKILLS");
+	else if (!gaps.length && !builders.some((name) => done.includes(name))) gaps.push("cites no result that ends DONE from a worker whose cited brief lists the tdd skill: the work this step delegates never finished");
 	return gaps;
 }
 
@@ -391,16 +495,25 @@ function reportGaps(text) {
 	];
 }
 
+// The commit a proof covers, from the prose above its table: its Head field, or else the first SHA there.
+// A SHA further down, such as a pending rerun's, proves nothing. A date or a run number is all digits and names no commit.
+function provenCommit(text, tree) {
+	const opening = text.split(TABLE_START, 1)[0];
+	const shas = [...opening.matchAll(HEAD_FIELD), ...opening.matchAll(/\b([0-9a-f]{7,40})\b/g)].map((m) => m[1]);
+	return shas.find((sha) => /[a-f]/i.test(sha) || tree(sha));
+}
+
 // Each review or proof must name a commit whose tree is the head's, so a later commit cannot ride on old evidence.
 // A file that only records a skipped step, such as a closed PR's verify, holds a skip: line and names no commit.
-function headGaps(taskDir, head, cwd, prDelivery, closed) {
-	const tree = (rev) => {
+function headGaps(taskDir, head, cwd, finished, closed) {
+	const object = (rev, type) => {
 		try {
-			return execFileSync("git", ["rev-parse", "--verify", "--quiet", `${rev}^{tree}`], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+			return execFileSync("git", ["rev-parse", "--verify", "--quiet", `${rev}^{${type}}`], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 		} catch {
 			return "";
 		}
 	};
+	const tree = (rev) => object(rev, "tree");
 	const want = /^[0-9a-f]{7,40}$/.test(head) ? tree(head) : "";
 	if (!want) throw new Refusal(`--head must be a commit SHA in ${cwd}: ${head}`);
 	// A closed task merges nothing, so its proof, review and PR state need not describe the head.
@@ -409,12 +522,12 @@ function headGaps(taskDir, head, cwd, prDelivery, closed) {
 		.filter((path) => existsSync(join(taskDir, path)))
 		.filter((path) => {
 			const text = readFileSync(join(taskDir, path), "utf8");
-			const reviewed = path === PROOF ? null : text.split("\n", 1)[0].match(REVIEW_HEAD);
-			const shas = reviewed ? [reviewed[1]] : path === PROOF ? [...new Set(text.match(/\b[0-9a-f]{7,40}\b/g) ?? [])] : [];
-			if (!shas.length && (path === PROOF ? SKIPPED : WHOLLY_SKIPPED).test(text.trimStart())) return false;
-			return !shas.some((sha) => tree(sha) === want);
+			const sha = path === PROOF ? provenCommit(prose(text), tree) : text.split("\n", 1)[0].match(REVIEW_HEAD)?.[1];
+			// A skip line excuses a proof with no claims. Claims were run on some commit, so they name it.
+			if (!sha && (path === PROOF ? skipped(text) && !tableRows(text).length : WHOLLY_SKIPPED.test(text))) return false;
+			return !sha || tree(sha) !== want;
 		})
-		.map((path) => `${path} names no commit with the same tree as ${head}: verify or review again on this head`);
+		.map((path) => `${path} names no commit with the same tree as ${head} where it opens: verify or review again on this head`);
 	for (const [, sha, paths] of prose(readIfFile(join(taskDir, PROOF))).matchAll(REUSED)) {
 		// Paths are split on spaces, so a quoted or escaped path would compare the wrong files: refuse it.
 		if (/['"\\]/.test(paths)) {
@@ -449,11 +562,16 @@ function headGaps(taskDir, head, cwd, prDelivery, closed) {
 			);
 		}
 	}
-	if (prDelivery) {
+	const babysits = finished?.playbook === "babysit";
+	if (babysits || (finished && opensPr(finished))) {
 		const text = readIfFile(join(taskDir, "evidence", "babysit.md"));
-		const latest = [...text.matchAll(PR_VERDICT)].filter((m) => tree(m[2]) === want).at(-1)?.[1];
-		if (!WHOLLY_SKIPPED.test(text.trimStart()) && !["READY", "MERGED"].includes(latest))
-			gaps.push(`evidence/babysit.md's latest pr-state line for ${head} is ${latest ?? "missing"}, not READY or MERGED: paste the pr-state output for this head`);
+		// Checks and reviews start again on every push, so a verdict covers its own commit and not another with the same tree.
+		const commit = object(head, "commit");
+		const latest = [...text.matchAll(PR_VERDICT)].filter((m) => commit.startsWith(m[2])).at(-1)?.[1];
+		const mode = [...prose(text).matchAll(/^Mode:(.*)$/gim)].at(-1)?.[1];
+		const reports = babysits && REPORT_MODES.has(plain(mode ?? ""));
+		if (reports ? !latest : !["READY", "MERGED"].includes(latest))
+			gaps.push(`evidence/babysit.md's latest pr-state line for ${head} is ${latest ?? "missing"}${reports ? "" : ", not READY or MERGED"}: paste the pr-state output for this head`);
 	}
 	return gaps;
 }
@@ -493,9 +611,9 @@ function readIfFile(path) {
 	return existsSync(path) && statSync(path).isFile() ? readFileSync(path, "utf8") : "";
 }
 
-// The last DONE, BLOCKED or FAILED line in a worker's result, or undefined while it has none.
+// The verdict on a result's last line, or undefined while it has none, so a log line further up is no verdict.
 function resultVerdict(taskDir, name) {
-	return [...readIfFile(join(taskDir, "results", name)).matchAll(new RegExp(VERDICT.source, "gm"))].at(-1)?.[1];
+	return readIfFile(insideTask(taskDir, `results/${name}`)).trimEnd().split("\n").at(-1).match(VERDICT)?.[1];
 }
 
 function mdFiles(dir) {
@@ -509,11 +627,28 @@ function unfinishedBriefs(taskDir) {
 
 function workerGaps(taskDir) {
 	return unfinishedBriefs(taskDir).map(
-		(name) => `briefs/${name} has no results/${name} with a DONE, BLOCKED or FAILED line: collect its worker, or write why it never ran`,
+		(name) => `briefs/${name} has no results/${name} with a DONE, BLOCKED or FAILED line at its end: collect its worker, or write why it never ran`,
 	);
 }
 
-function reviewCapGaps(taskDir, closed) {
+// The reviewers whose finished work an aggregate needs: both axes, or for the final review one that read both.
+const reviewers = (label) => [...(label === "final" ? [[""]] : []), ["-standards", "-spec"]];
+
+// Whether the aggregate cites each reviewer's latest attempt in its round, and that attempt ends DONE.
+// Round 1's files are review-<label>.md or review-<label>-<axis>.md, a later round adds -r<n>, and a rerun in a round adds a letter.
+function reviewedInRound(taskDir, label, round, text) {
+	const cited = prose(text).match(RESULT) ?? [];
+	const names = ["briefs", "results"].flatMap((dir) => mdFiles(join(taskDir, dir)));
+	const finished = (axis) => {
+		const attempt = new RegExp(`^review-${label}${axis}(${round === 1 ? "|-r1[a-z]?" : `-r${round}[a-z]?`})\\.md$`);
+		const suffix = names.map((name) => name.match(attempt)?.[1]).filter((s) => s !== undefined).sort().at(-1);
+		const latest = `review-${label}${axis}${suffix}.md`;
+		return suffix !== undefined && cited.includes(`results/${latest}`) && resultVerdict(taskDir, latest) === "DONE";
+	};
+	return reviewers(label).some((axes) => axes.every(finished));
+}
+
+function reviewGaps(taskDir, closed) {
 	const reviews = join(taskDir, "evidence", "reviews");
 	if (!existsSync(reviews)) return [];
 	const decisions = join(taskDir, "decisions");
@@ -528,10 +663,15 @@ function reviewCapGaps(taskDir, closed) {
 		const first = text.split("\n", 1)[0].match(REVIEW_HEAD);
 		if (!first) {
 			// A closed task's half-written review may carry its skip line below the start.
-			if (!(closed ? SKIPPED : WHOLLY_SKIPPED).test(text.trimStart())) gaps.push(`evidence/reviews/${name} does not open with "Head <sha>, round <n>": write that line first, as two-axis-review step 6 says`);
+			if (!(closed ? skipped(text) : WHOLLY_SKIPPED.test(text))) gaps.push(`evidence/reviews/${name} does not open with "Head <sha>, round <n>": write that line first, as two-axis-review step 6 says`);
 			continue;
 		}
 		const round = Number(first[2]);
+		if (!closed && !reviewedInRound(taskDir, label, round, text)) {
+			const suffix = round > 1 ? `-r${round}` : "";
+			const needs = reviewers(label).map((axes) => axes.map((axis) => `results/review-${label}${axis}${suffix}.md`).join(" and "));
+			gaps.push(`evidence/reviews/${name} cites no reviewer that finished round ${round}: it needs ${needs.join(", or ")}, or each one's latest rerun, ending DONE, as two-axis-review step 4 says`);
+		}
 		const checkpoints = answered.filter((d) => d === `review-${label}.md` || new RegExp(`^review-${label}-\\d+\\.md$`).test(d)).length;
 		if (round > REVIEW_ROUNDS * (checkpoints + 1))
 			gaps.push(
@@ -549,50 +689,48 @@ function sections(markdown, heading) {
 
 // A lead answers a question itself only under the human's granted away grant, and only until the human returns.
 // What is wrong with one decision's use of an away grant: undefined when it neither opens with taken nor cites a grant, "" when its use is sound.
-function awayGap(taskDir, name) {
+// `named` holds the decisions the playbook names, which need the human's own answer.
+function awayGap(taskDir, name, named) {
 	const text = prose(readIfFile(insideTask(taskDir, `decisions/${name}`)));
 	const answer = sections(text, "Answer") ?? "";
 	const taken = /^\s*taken\b/i.test(answer);
 	const grant = answer.match(CITED_GRANT)?.[1];
 	if (!taken && !grant) return undefined;
-	const kind = text.match(/^Kind:\s*(\S+)/im)?.[1];
+	const kind = kindOf(text);
 	const grantText = grant ? prose(readIfFile(insideTask(taskDir, `decisions/${grant}`))) : "";
 	const ended = sections(grantText, "Ended");
 	const listed = new Set([...(ended ?? "").matchAll(/\bdecisions\/([a-z0-9][a-z0-9-]*\.md)/g)].map((m) => m[1]));
-	if (kind?.toLowerCase() !== "question")
+	if (kind !== "question")
 		return `decisions/${name} is ${kind ? `a ${kind} decision` : "a decision with no Kind line"}, which waits for the human: an away grant answers question decisions only`;
-	if (name.startsWith("review-")) return `decisions/${name} is a review checkpoint, which waits for the human: an away grant never answers one`;
+	if (/^(review-|bot-\d)/.test(name)) return `decisions/${name} is a review checkpoint, which waits for the human: an away grant never answers one`;
+	if (named.has(revision(name)?.family)) return `decisions/${name} is a question the playbook names, which waits for the human: an away grant never answers one`;
 	if (!taken) return `decisions/${name} cites decisions/${grant}, so its answer must open with taken`;
 	if (!grant) return `decisions/${name} is taken under no away grant: cite the decisions/away.md the human granted`;
 	if (!GRANTED.test(grantText)) return `decisions/${name} cites decisions/${grant}, which is missing or not granted`;
-	if (!/^Kind:\s*away\b/im.test(grantText)) return `decisions/${name} cites decisions/${grant}, which is not a Kind: away grant`;
+	if (kindOf(grantText) !== "away") return `decisions/${name} cites decisions/${grant}, which is not a Kind: away grant`;
 	if (ended !== undefined && !listed.has(name))
 		return `decisions/${name} is taken under decisions/${grant}, which ended without listing it: ask the human, or list it there if you took it before they returned`;
 	return "";
 }
 
-function awayGaps(taskDir) {
-	const dir = join(taskDir, "decisions");
-	return (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md") && !AWAY_GRANT.test(f)) : []).map((name) => awayGap(taskDir, name)).filter(Boolean);
+function awayGaps(taskDir, named) {
+	return [...latestRevisions(taskDir).values()].filter((f) => !AWAY_GRANT.test(f)).map((name) => awayGap(taskDir, name, named)).filter(Boolean);
 }
 
-function sha256(path) {
-	return createHash("sha256").update(readFileSync(path)).digest("hex");
-}
+const digest = (content) => createHash("sha256").update(content).digest("hex");
+
+const sha256 = (path) => digest(readFileSync(path));
 
 function staleGaps(taskDir, cwd, closed) {
 	const gaps = [];
 	const decisions = join(taskDir, "decisions");
 	const latest = new Map();
-	for (const name of existsSync(decisions) ? readdirSync(decisions) : []) {
-		const [, family, n = "1"] = name.match(/^(.+?)(?:-(\d+))?\.md$/) ?? [];
-		const text = family ? readFileSync(join(decisions, name), "utf8") : "";
-		const loose = text.match(LOOSE_COMMIT);
+	for (const { name, family, n } of mdFiles(decisions).map(revision).filter(Boolean)) {
+		const text = prose(readFileSync(join(decisions, name), "utf8"));
+		const loose = header(text).match(LOOSE_COMMIT);
 		if (loose) gaps.push(`decisions/${name} names its document at ${loose[1]}: write the commit SHA, as references/decisions.md says`);
-		const hashed = text.match(HASHED_SUBJECT);
-		const subject = hashed ?? text.match(COMMITTED_SUBJECT);
-		if (subject && GRANTED.test(prose(text)) && (latest.get(family)?.n ?? 0) < Number(n))
-			latest.set(family, { n: Number(n), name, path: subject[1], ...(hashed ? { hash: subject[2] } : { commit: subject[2] }) });
+		const subject = subjectOf(text);
+		if (subject && GRANTED.test(text) && (latest.get(family)?.n ?? 0) < n) latest.set(family, { n, name, design: header(text).match(/^Design:.*\bdecisions\/(design(?:-\d+)?\.md)\b/im)?.[1], ...subject });
 	}
 	for (const { name, path, hash, commit } of closed ? [] : latest.values()) {
 		if (commit) {
@@ -603,15 +741,30 @@ function staleGaps(taskDir, cwd, closed) {
 		if (!full || !existsSync(full)) gaps.push(`decisions/${name} grants ${path}, which is missing`);
 		else if (sha256(full) !== hash) gaps.push(`${path} changed after decisions/${name} granted it: open the next decision as references/decisions.md says`);
 	}
-	const checked = join(taskDir, "evidence", "check-plan.md");
-	const spec = existsSync(checked) ? readFileSync(checked, "utf8").match(CHECKED_SPEC) : null;
-	const run = readIfFile(checked);
-	const skippedRun = closed && SKIPPED.test(run);
-	if (spec && !skippedRun && existsSync(spec[1]) && sha256(spec[1]) !== spec[2])
-		gaps.push(`evidence/check-plan.md checked an older ${spec[1]}: run check-plan.mjs again and save its output`);
-	if (existsSync(checked) && !skippedRun && !/^\d+ phase sections?, 0 problems$/m.test(run))
-		gaps.push("evidence/check-plan.md is not a clean check-plan.mjs run: fix every problem and save the output that ends in 0 problems");
+	const [design, spec] = [latest.get("design"), latest.get("spec")];
+	if (!closed && design?.n > 1 && spec && spec.design !== design.name)
+		gaps.push(`decisions/${spec.name} does not follow decisions/${design.name}, the latest granted design: open the next spec decision with the line Design: decisions/${design.name}, even when the spec did not change`);
+	const run = readIfFile(join(taskDir, "evidence", "check-plan.md"));
+	if (!run.trim() || (closed && skipped(run))) return gaps;
+	// The last run starts at the last path line, so a run cut off before its summary cannot borrow an earlier one.
+	const last = [...run.matchAll(CHECKED_SPEC)].at(-1);
+	const [, checked, hash] = last ?? [];
+	if (!checked || [...run.slice(last.index).matchAll(PLAN_SUMMARY)].at(-1)?.[1] !== "0")
+		gaps.push("evidence/check-plan.md is not a clean check-plan.mjs run: fix every problem and save its whole output, from the line with the spec's path and SHA-256 to the one that ends in 0 problems");
+	else if (!existsSync(checked)) gaps.push(`evidence/check-plan.md checked ${checked}, which is missing: run check-plan.mjs on the granted spec and save its output`);
+	else if (sha256(checked) !== hash) gaps.push(`evidence/check-plan.md checked an older ${checked}: run check-plan.mjs again and save its output`);
+	else if (!closed && spec && (spec.hash ?? committedHash(cwd, spec)) !== hash)
+		gaps.push(`evidence/check-plan.md checked ${checked}, which is not the version of ${spec.path} that decisions/${spec.name} granted: run check-plan.mjs on that spec and save its output`);
 	return gaps;
+}
+
+// The SHA-256 of a document as a checkout of its commit holds it, or undefined when this checkout lacks that commit.
+function committedHash(cwd, { path, commit }) {
+	try {
+		return digest(execFileSync("git", ["cat-file", "--filters", `${commit}:${path}`], { cwd, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }));
+	} catch {
+		return undefined;
+	}
 }
 
 // A committed document is stale when the checkout's copy, committed or not, differs from the one in the granted commit.
@@ -675,14 +828,15 @@ function programs(home) {
 
 // A granted close ends a task with nothing to merge, so its remaining steps may hold skip lines and its decisions a denied answer.
 function waived(closed, path, text) {
-	return closed && path !== "report.md" && Boolean(text.trim()) && (SKIPPED.test(text) || (path.startsWith("decisions/") && ANSWERED_OR_DENIED.test(prose(text))));
+	return closed && path !== "report.md" && Boolean(text.trim()) && (skipped(text) || (path.startsWith("decisions/") && ANSWERED_OR_DENIED.test(prose(text))));
 }
 
 function taskFacts(home, queues, id, sized) {
 	const taskDir = join(home, "tasks", id);
 	const task = readTask(taskDir);
 	const text = (path) => readIfFile(insideTask(taskDir, path));
-	const closed = GRANTED.test(prose(text("decisions/close.md")));
+	const closed = closedBy(taskDir);
+	const named = namedDecisions(task);
 	const steps = task.steps.map((s) => ({ ...s, missing: s.artifacts.filter((path) => !present(taskDir, path, text(path)) && !waived(closed, path, text(path))) }));
 	const cited = new Set([join(taskDir, "report.md"), ...markdownUnder(join(taskDir, "evidence"))].flatMap((f) => prose(readIfFile(f)).match(RESULT) ?? []));
 	return {
@@ -693,10 +847,10 @@ function taskFacts(home, queues, id, sized) {
 		closed,
 		held: queues.flatMap((q) => q.items.filter((i) => i.task === id && i.word === "held").map((i) => `${q.file} says ${i.state}`)),
 		holdRequested: queues.flatMap((q) => q.items.filter((i) => i.task === id && i.word === "hold").map((i) => `${q.file} says ${i.state}`)),
-		open: latestRevisions(mdFiles(join(taskDir, "decisions")))
+		open: [...latestRevisions(taskDir).values()]
 			.map((name) => ({ name, body: prose(text(`decisions/${name}`)) }))
 			.filter(({ name, body }) => {
-				const gap = awayGap(taskDir, name);
+				const gap = awayGap(taskDir, name, named);
 				return gap === undefined ? !ANSWERED_OR_DENIED.test(body) : gap !== "";
 			})
 			.map(({ name, body }) => {
@@ -711,17 +865,6 @@ function taskFacts(home, queues, id, sized) {
 		heartbeat: firstLine(text("heartbeat.txt")),
 		size: sized ? humanSize(diskSize(taskDir)) : undefined,
 	};
-}
-
-// Keeps only the highest-numbered revision of each decision, such as design-2.md over design.md, so a revised gate is judged by its newest file.
-function latestRevisions(names) {
-	const newest = new Map();
-	for (const name of names) {
-		const m = name.match(/^(.*?)(?:-(\d+))?\.md$/);
-		const rev = Number(m[2] ?? 1);
-		if (!(newest.get(m[1])?.rev >= rev)) newest.set(m[1], { name, rev });
-	}
-	return names.filter((name) => [...newest.values()].some((v) => v.name === name));
 }
 
 function summaryLine(f) {
@@ -763,7 +906,7 @@ export function status(home, id, sized = false) {
 			...f.steps.map((s) => `step ${s.n} ${!s.artifacts.length ? "names no artifact" : s.missing.length ? `missing ${s.missing.join(", ")}` : "done"}: ${s.text}`),
 			`reached: ${f.reached ? `step ${f.reached} of ${f.steps.length}` : "no step"}`,
 			`report: ${f.report ? "written" : "not written"}`,
-			`closed: ${f.closed ? "yes, decisions/close.md is granted" : "no"}`,
+			`closed: ${f.closed ? `yes, ${f.closed} is granted` : "no"}`,
 			...list("held", f.held),
 			...list("hold requested, not yet acknowledged", f.holdRequested),
 			...list("open decisions", f.open),
@@ -841,6 +984,9 @@ const HERDR = {
 
 const EFFORTS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "ultracode", "ultrathink"]);
 
+// dispatch.md caps every seat at xhigh. These still parse, so the refusal can name the line to change.
+const ABOVE_CEILING = new Set(["max", "ultra", "ultracode", "ultrathink"]);
+
 const FAST = /\+fast$/i;
 
 export function parseSeat(text) {
@@ -880,6 +1026,7 @@ export function seat(models, role, runtime, cross, avoid) {
 	}
 	return seats.map((parsed) => {
 		if (parsed.inherit) return parsed;
+		if (runtime !== "standalone" && ABOVE_CEILING.has(parsed.effort)) throw new Refusal(`${role}: ${parsed.harness}/${parsed.model}@${parsed.effort} is above xhigh, the highest effort a seat may run at: change it to @xhigh in the models file`);
 		if (runtime === "t3") {
 			// Each pair is <harness>=<instance>/<effort option>[/<fast option>[=<value>]], and a fast option with no value is on/off.
 			const instances = new Map(
@@ -943,7 +1090,14 @@ export function checkSeats(models, caps, roles = templateRoles()) {
 		if (role === "t3 instances" || role.startsWith("herdr args")) continue;
 		if (roles && !roles.has(role) && !(role.startsWith("lead ") && existsSync(join(SKILL_DIR, "playbooks", `${role.slice(5)}.md`))))
 			problems.add(`unknown role "${role}"; check its spelling against the tstack-setup template`);
-		const seats = seat(models, role, "t3");
+		let seats;
+		try {
+			seats = seat(models, role, "t3");
+		} catch (err) {
+			if (!(err instanceof Refusal)) throw err;
+			problems.add(err.message);
+			continue;
+		}
 		const real = seats.filter((s) => !s.inherit);
 		if (new Set(real.map((s) => JSON.stringify(s))).size < real.length) problems.add(`${role}: the same seat is listed twice`);
 		if (PANELS.has(role) && new Set(real.map((s) => family(s.model))).size < 2)
@@ -1052,7 +1206,8 @@ export function preflight(home, runtime, task, { cwd = process.cwd(), env = proc
 			problems.push(`commit.gpgsign is on, and a signed commit failed (${why}): unlock your signing key, such as with its passphrase or your ssh-agent`);
 		}
 
-	const local = taskDir !== undefined && JSON.parse(readFileSync(join(taskDir, "task.json"), "utf8")).delivery === "local-only";
+	const { delivery, playbook } = taskDir === undefined ? {} : JSON.parse(readFileSync(join(taskDir, "task.json"), "utf8"));
+	const local = delivery === "local-only" && !EXISTING_PRS.has(playbook);
 	if (!local)
 		try {
 			execFileSync("gh", ["auth", "status", "--active"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000 });
@@ -1141,15 +1296,73 @@ const BODY_FINDINGS = /\b(outside diff range|nitpick|duplicate) comments \((\d+)
 const FINDING_NAMES = { "outside diff range": "outside-diff", nitpick: "nitpick", duplicate: "duplicate" };
 // GitHub's compare API lists at most 300 changed files.
 const COMPARE_FILES = 300;
-const PR_QUERY = `query($owner: String!, $repo: String!, $n: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $n) {
+const PR_QUERY = `query($owner: String!, $repo: String!, $n: Int!, $checks: String, $threads: String, $files: String, $reviews: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $n) {
   state isDraft baseRefName mergeable mergeStateStatus reviewDecision headRefOid updatedAt
-  commits(last: 1) { nodes { commit { committedDate statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
+  commits(last: 1) { nodes { commit { committedDate statusCheckRollup { contexts(first: 100, after: $checks) { pageInfo { hasNextPage endCursor } nodes {
     __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } }
-  reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { id isResolved path line } }
-  files(first: 100) { pageInfo { hasNextPage } nodes { path changeType } }
+  reviewThreads(first: 100, after: $threads) { pageInfo { hasNextPage endCursor } nodes { id isResolved path line } }
+  files(first: 100, after: $files) { pageInfo { hasNextPage endCursor } nodes { path changeType } }
   comments(last: 1) { nodes { createdAt } }
-  reviews(last: 100) { pageInfo { hasPreviousPage } nodes { id submittedAt body author { __typename login } commit { oid } reactionGroups { viewerHasReacted } } }
+  reviews(last: 100, before: $reviews) { pageInfo { hasPreviousPage startCursor } nodes { id submittedAt body author { __typename login } commit { oid } reactionGroups { viewerHasReacted } } }
 } } }`;
+
+// Each connection PR_QUERY pages through, by the variable that holds its cursor. Reviews page backwards, because the newest matter first.
+const CONNECTIONS = {
+	checks: (pr, paged) => {
+		const commit = pr.commits?.nodes?.[0]?.commit;
+		// GitHub gives a head with no checks a null rollup, which is a whole answer, unless an earlier page held checks.
+		return commit?.statusCheckRollup === null && !paged ? { nodes: [], pageInfo: { hasNextPage: false } } : commit?.statusCheckRollup?.contexts;
+	},
+	threads: (pr) => pr.reviewThreads,
+	files: (pr) => pr.files,
+	reviews: (pr) => pr.reviews,
+};
+
+// The PR with every page of its checks, threads, files and reviews. `read` takes the cursors and returns one page of each.
+// A push between two pages would mix two heads' checks, so the read starts again on the new head, once.
+function readPages(read) {
+	const pr = readOneHead(read) ?? readOneHead(read);
+	if (!pr) throw new Refusal("the PR's head or base moved twice while pr-state read it: run pr-state again");
+	return pr;
+}
+
+// Undefined when the head or the base moved between two pages. Every read repeats the PR's own fields and its one-page lists, so the last read's count.
+// A list that GitHub cut short is refused, because an unread check, thread or review could block the PR.
+function readOneHead(read) {
+	const long = new Map();
+	const used = new Set();
+	let version;
+	for (let cursors = {}; ; ) {
+		const pr = read(cursors);
+		// A merged or closed PR has its verdict already, so a page that cannot be read never hides it.
+		if (pr.state === "MERGED" || pr.state === "CLOSED") return pr;
+		const now = `${pr.headRefOid} ${pr.baseRefName}`;
+		version ??= now;
+		if (now !== version) return undefined;
+		const next = {};
+		for (const [name, connection] of Object.entries(CONNECTIONS)) {
+			const list = connection(pr, long.has(name));
+			const backwards = name === "reviews";
+			const { hasNextPage, endCursor, hasPreviousPage, startCursor } = list?.pageInfo ?? {};
+			const [more, cursor] = backwards ? [hasPreviousPage, startCursor] : [hasNextPage, endCursor];
+			if (!Array.isArray(list?.nodes) || typeof more !== "boolean" || (more && !cursor)) throw new Refusal(`gh returned an incomplete list of the PR's ${name}: run pr-state again`);
+			const before = long.get(name);
+			if (before && !cursors[name]) {
+				// This list is already whole, and a read for another list repeats its first page.
+				list.nodes = before;
+				continue;
+			}
+			if (before) list.nodes = backwards ? [...list.nodes, ...before] : [...before, ...list.nodes];
+			if (before || more) long.set(name, list.nodes);
+			if (!more) continue;
+			if (used.has(`${name} ${cursor}`)) throw new Refusal(`gh repeated a cursor in the PR's ${name}: run pr-state again`);
+			used.add(`${name} ${cursor}`);
+			next[name] = cursor;
+		}
+		if (!Object.keys(next).length) return pr;
+		cursors = next;
+	}
+}
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -1195,11 +1408,10 @@ export function prVerdict(pr, now = Date.now(), required = [], base) {
 	// An outdated thread still counts: branch protection's resolve-conversations rule counts it.
 	// Every blocker lists the unresolved threads and the bot findings, so a threads-only pass can answer them without touching the blocker.
 	const open = (pr.reviewThreads?.nodes ?? []).filter((t) => !t.isResolved);
-	const more = pr.reviewThreads?.pageInfo?.hasNextPage ? " in the first 100, and more to read on GitHub" : "";
 	const list = open.map((t) => `${t.id} ${t.path ?? "?"}${t.line ? `:${t.line}` : ""}`).join(", ");
-	const threads = `review-threads: ${open.length} unresolved${more}${list ? `: ${list}` : ""}`;
+	const threads = `review-threads: ${open.length} unresolved${list ? `: ${list}` : ""}`;
 	const bots = reviewBots(pr);
-	const notes = [open.length || more ? threads : "", bots.findings, bots.rounds].filter(Boolean);
+	const notes = [open.length ? threads : "", bots.findings, bots.rounds].filter(Boolean);
 	const say = (verdict, reason) =>
 		`${verdict}${reason ? ` ${reason}` : ""}${verdict === "BLOCKER" ? notes.filter((n) => n !== reason).map((n) => `; ${n}`).join("") : ""} (head ${head})`;
 	if (pr.state === "MERGED") return say("MERGED");
@@ -1212,7 +1424,7 @@ export function prVerdict(pr, now = Date.now(), required = [], base) {
 		const shared = [...new Set(base.files.filter((f) => mine.has(f)))];
 		// GitHub gives a renamed file's new path only, so a base change to its old path cannot be seen: block on any base change.
 		const renamed = base.files.length > 0 && (pr.files?.nodes ?? []).some((f) => f.changeType === "RENAMED");
-		const unread = base.count >= COMPARE_FILES || (base.count > 0 && pr.files?.pageInfo?.hasNextPage);
+		const unread = base.count >= COMPARE_FILES;
 		const which = shared.length
 			? `files this PR changes: ${shared.slice(0, 5).join(", ")}${shared.length > 5 ? ` and ${shared.length - 5} more` : ""}`
 			: unread
@@ -1222,10 +1434,6 @@ export function prVerdict(pr, now = Date.now(), required = [], base) {
 			return say("BLOCKER", `base-moved: ${pr.baseRefName} is ${plural(base.behind, "commit")} ahead and changes ${which}; merge it in and run the proof again`);
 	}
 	const commit = pr.commits?.nodes?.[0]?.commit;
-	// ponytail: reads the first 100 checks and threads; page through them if a PR ever has more.
-	// It reads the last 100 reviews, and blocks when there are more, because an older bot review on this head could hold findings; and the first 100 files, so base-moved blocks when it cannot read them all.
-	if (commit?.statusCheckRollup?.contexts?.pageInfo?.hasNextPage || pr.reviewThreads?.pageInfo?.hasNextPage || pr.reviews?.pageInfo?.hasPreviousPage)
-		return say("BLOCKER", "too-many: over 100 checks, review threads or reviews, so read them on GitHub");
 	const checks = (commit?.statusCheckRollup?.contexts?.nodes ?? []).map((c) =>
 		c.__typename === "StatusContext"
 			? { name: c.context, failed: ["FAILURE", "ERROR"].includes(c.state), pending: ["PENDING", "EXPECTED"].includes(c.state) }
@@ -1311,15 +1519,17 @@ export function prState(number, waitSeconds = 0) {
 	const deadline = Date.now() + waitSeconds * 1000;
 	let required;
 	for (;;) {
-		let raw;
-		try {
-			raw = gh(["api", "graphql", "-F", "owner={owner}", "-F", "repo={repo}", "-F", `n=${number}`, "-f", `query=${PR_QUERY}`]);
-		} catch (err) {
-			throw new Refusal(`gh could not read PR ${number}: ${err.message}`);
-		}
-		const body = JSON.parse(raw);
-		if (body.errors?.length || !body.data?.repository?.pullRequest) throw new Refusal(`gh could not read PR ${number}: ${JSON.stringify(body.errors ?? body)}`);
-		const pr = body.data.repository.pullRequest;
+		const pr = readPages((cursors) => {
+			let raw;
+			try {
+				raw = gh(["api", "graphql", "-F", "owner={owner}", "-F", "repo={repo}", "-F", `n=${number}`, ...Object.entries(cursors).flatMap(([name, cursor]) => ["-f", `${name}=${cursor}`]), "-f", `query=${PR_QUERY}`]);
+			} catch (err) {
+				throw new Refusal(`gh could not read PR ${number}: ${err.message}`);
+			}
+			const body = JSON.parse(raw);
+			if (body.errors?.length || !body.data?.repository?.pullRequest) throw new Refusal(`gh could not read PR ${number}: ${JSON.stringify(body.errors ?? body)}`);
+			return body.data.repository.pullRequest;
+		});
 		let base;
 		if (pr.state === "OPEN") {
 			required ??= requiredChecks(pr.baseRefName);
@@ -1385,7 +1595,8 @@ export function main(argv) {
 		}
 		case "backlog":
 			if (f._.length !== 1) throw new Usage("backlog takes one task id");
-			return backlog(taskHome(), f._[0]);		case "status":
+			return backlog(taskHome(), f._[0]);
+		case "status":
 			if (f._.length > 1) throw new Usage("status takes at most one task id");
 			return status(taskHome(), f._[0], f.size === true);
 		case "seat":

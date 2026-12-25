@@ -47,7 +47,10 @@ Name each method you used in `evidence/verify.md`.
 
 ## Write it
 
-`evidence/verify.md` opens with the head SHA it proves, then one table:
+`evidence/verify.md` opens with the head SHA it proves, then one table.
+Write the opening as `Head <sha>` on a line above the table, with 7 to 40 hex characters.
+`tstack.mjs check --head` reads only the text above the table: the SHA after `Head`, or else the first bare SHA there, and never a date or a run number.
+So a rerun you still owe goes below the table, and you change the opening SHA only once the proof covers the new head.
 
 | Claim | Action | Evidence | Verdict |
 | --- | --- | --- | --- |
@@ -65,9 +68,11 @@ Copy only the artifacts the table cites into `evidence/proof/`, at most 12, each
 A proof against a design keeps one side-by-side for each row that shows a screen, however many rows it has.
 Raw run output stays where the verify skill writes it.
 Give its folder once, below the table.
+The folder is a pointer, and only a file counts as evidence.
 Then list what no agent could prove, such as native key delivery or a system dialog, and say whether the human should check it.
 
-`tstack.mjs check` refuses a `verify.md` that cites no file under `evidence/`, or cites one that is missing or empty, unless it holds a `skip: <reason>` line.
+`tstack.mjs check` refuses a `verify.md` that cites no file under `evidence/`, or cites one that is missing or empty, unless it holds a `skip: <reason>` line outside a code block.
+A path that leads back to `verify.md` or out of `evidence/` is no evidence.
 It also refuses a table row whose verdict is `failed`: repair the claim and prove it again, or ask the human.
 
 ## Prove against a design
@@ -84,7 +89,7 @@ Prove the change against that design, not only against the brief's words.
 - A state the brief names that the design has no frame for still gets a row: capture the built screen alone, cite it, and name the missing frame below the table, so the human can ask the designer for it.
 - Name each place the built screen departs from the design on purpose, and why, below the table.
 
-`tstack.mjs check` refuses a proof against a design while a row cites no file under `evidence/`, unless its verdict is `blocked` or `verify.md` holds a `skip:` line.
+`tstack.mjs check` refuses a proof against a design while it has no table, or a row cites no file under `evidence/`, unless its verdict is `blocked` or `verify.md` holds a `skip:` line.
 
 ## Show it
 

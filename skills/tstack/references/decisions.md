@@ -42,6 +42,7 @@ Use these sections:
 
 Kind: question | design-approval | spec-approval | close
 Subject: <the path and commit, the path and its SHA-256 for a document kept out of Git, the action, or the head SHA this decision is about>
+Design: <on a spec-approval, the granted design decision the spec follows, such as decisions/design-2.md>
 
 ## Requirement
 The original requirement or accepted finish.
@@ -64,9 +65,11 @@ Then ask the human, as [Ask the human](#ask-the-human) says.
 Gates come in order: `design-approval` before `spec-approval`.
 A gate covers its subject as it was when you opened it.
 After a grant, a changed design or spec is a new decision under a new name, such as `design-2`, and the gates after it follow again.
+So a new design grant needs a new `spec` decision whose `Design:` line names it, even when the spec did not change, because only the human can say the old spec still fits.
 Write the Subject of a committed document as its path from the repository root in backticks, then `at` and the SHA, 7 to 40 hex characters, of the commit that holds the version you ask about, never a name such as `HEAD`.
 For a document kept out of Git, write its path in backticks followed by its SHA-256.
 `tstack.mjs check` refuses a task when either document differs from what its latest granted decision names, including an uncommitted edit.
+It also refuses a `design` or `spec` gate that has another Kind or no such Subject, and a granted spec that does not follow the latest granted design revision.
 
 ## Ask the human
 
@@ -115,7 +118,7 @@ granted
 When no heartbeat is armed and the runtime has one, follow its reference's Heartbeat, which says when you may arm it.
 Keep running the playbook you are in, because away mode never switches playbooks.
 
-Under the grant, answer a `question` decision yourself instead of asking it.
+Under the grant, answer a `question` decision yourself instead of asking it, unless it waits for the human as the list below says.
 Take the option your Recommendation names, append the answer, and go on:
 
 ```markdown
@@ -125,7 +128,13 @@ taken
 <the option you took>, under `decisions/away.md`, <date>
 ```
 
-Everything else still waits for the human: every gate, a question about anything destructive, irreversible or security-sensitive, a seat that cannot launch, and a `review-<label>` checkpoint, whose taken answer allows no more rounds.
+Everything else still waits for the human:
+- every gate;
+- a question your playbook names as an artifact, such as deep-dive's `reuse` and `adopt`;
+- a `review-<label>` or `bot-<pr number>` checkpoint, whose taken answer allows no more rounds;
+- a question about anything destructive, irreversible or security-sensitive;
+- a seat that cannot launch.
+
 Ask those as before, and keep doing the work they do not gate.
 
 The grant ends at the human's next message.
@@ -142,7 +151,7 @@ Open your reply with each decision you took under it: its question, the option y
 Delete the heartbeat if you armed one for it.
 When the human overrules a taken decision, record their answer in the next free decision file and revise the work it changed.
 
-`tstack.mjs check` refuses a `taken` answer on any kind but `question`, and an answer that cites an away grant but does not open with `taken`.
+`tstack.mjs check` refuses a `taken` answer on any kind but `question`, on a question the playbook names and on a checkpoint, and an answer that cites an away grant but does not open with `taken`.
 It also refuses a taken answer whose grant is missing or not granted, or whose grant's `## Ended` section does not list it.
 
 A coordinator and the leads it launched take no away grant, because the coordinator never decides for the human.
@@ -151,9 +160,11 @@ A coordinator and the leads it launched take no away grant, because the coordina
 
 Some tasks end with nothing to merge: the bug no longer reproduces, a gate is denied, the disposition is CLOSE, or the human declines the merge.
 Open a `close` decision named `close`, with the reason and its evidence, and ask the human.
+A denied close reopens as `close-2`, like any gate, and the newest one decides whether the task is closed.
+A `close` file whose `Kind:` line names another kind closes nothing.
 A close ends this task only. Closing a PR, deleting a branch or anything else outside the task needs the human's word for that action, so name it in the Proposal when you want it.
-When they grant it, write `skip: closed, see decisions/close.md` in every artifact the playbook names that is not finished, whether unwritten or written in part, such as an unanswered gate or a stale `evidence/check-plan.md`, and in `evidence/babysit.md` for `pr` delivery, write `report.md`, and follow the router's Finish.
-Only in a task with a granted `decisions/close.md` does `tstack.mjs check` accept a skip line on a step that delegates, and a gate with a `denied` answer or a skip line, and it stops checking granted documents for later changes, because nothing will merge.
+When they grant it, write `skip: closed, see decisions/close.md`, or the revision they granted, in every artifact the playbook names that is not finished, whether unwritten or written in part, such as an unanswered gate or a stale `evidence/check-plan.md`, and in `evidence/babysit.md` for `pr` delivery, write `report.md`, and follow the router's Finish.
+Only in a task whose newest `close` decision is granted does `tstack.mjs check` accept a skip line on a step that delegates, and a gate with a `denied` answer or a skip line, and it stops checking granted documents for later changes, because nothing will merge.
 
 ## For a coordinator's lead
 
