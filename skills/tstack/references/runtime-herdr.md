@@ -21,7 +21,8 @@ Read IDs from the response instead of predicting them.
 - Agent names match `[a-z][a-z0-9_-]{0,31}` and are unique on the Herdr server.
   The 32-character limit covers the whole name, suffix included, such as `<id>-lead-2`.
   `tstack.mjs preflight --runtime herdr --task <id>` refuses a task ID that does not start with a letter or is too long for its lead's handoff names.
-  Keep each worker's `<name>` short enough that `<id>-<name>` fits too.
+  When a worker's `<id>-<name>` is longer than 32 characters, name its agent `<id>-w<n>` instead, with `n` the next number free both in the task and in `herdr agent list`.
+  Its brief and result keep the full `<name>`, the brief's SCOPE records `Herdr agent: <id>-w<n>`, and every later Herdr command for that worker uses that agent name.
 - `herdr agent start` returns `agent_not_ready` when the agent is blocked at startup, for example on a trust dialog.
   Never answer a trust dialog.
   Tell the human which tab it is in.
