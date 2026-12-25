@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>PAGE QUESTION</title>
+<style>
+/* T3 sets the first variable in each pair. The fallback serves the page opened in a browser. */
+/* :where() lets T3's own color scheme win. */
+:where(:root) { color-scheme: light dark; }
+:root {
+	--ink: var(--foreground, light-dark(#1b1d22, #e7e8ea));
+	--quiet: var(--muted-foreground, light-dark(#5d626c, #9ba0aa));
+	--line: var(--border, light-dark(#dcdee3, #34373d));
+	--fill: var(--muted, light-dark(#f3f4f6, #24262b));
+	--good: var(--success-foreground, light-dark(#18794e, #4cc38a));
+	--bad: var(--destructive-foreground, light-dark(#c62a2f, #ff8080));
+	--wait: var(--warning-foreground, light-dark(#a35200, #f1a10d));
+	--round: var(--radius, 8px);
+}
+* { box-sizing: border-box; }
+/* break-word leaves table columns their natural width, so only a long hash or path wraps. */
+body { overflow-wrap: break-word; max-width: 860px; margin: 0 auto; color: var(--ink); font: 14px/1.5 var(--font-sans, system-ui, sans-serif); }
+section + section { margin-top: 32px; }
+h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+p { margin: 0 0 10px; }
+code { font: 12.5px var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+.quiet { color: var(--quiet); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--quiet); font-size: 12.5px; font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.good, .bad, .wait { font-weight: 600; white-space: nowrap; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.wait { color: var(--wait); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; }
+.pair img { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--round); }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding: 0 0 16px 36px; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; font-size: 12.5px; line-height: 22px; text-align: center; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 26px; bottom: 2px; border-left: 1px solid var(--line); }
+.ask { padding: 16px; border-radius: var(--round); background: var(--fill); }
+.ask > :last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<!-- TEMPLATE. Keep the sections the page needs, in the order the reader needs them. Delete the rest, then delete this comment. -->
+
+<section>
+<h2>What changes for you</h2>
+<div class="scroll"><table>
+<tr><th>When you</th><th>Before</th><th>Now</th></tr>
+<tr><td>ACTION</td><td>OLD RESULT</td><td>NEW RESULT</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>How it looks</h2>
+<div class="pair">
+<figure style="margin:0"><img alt="WHAT THE OLD SCREEN SHOWS" src="data:image/png;base64,"><figcaption class="quiet">Before</figcaption></figure>
+<figure style="margin:0"><img alt="WHAT THE NEW SCREEN SHOWS" src="data:image/png;base64,"><figcaption class="quiet">After</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>The order of work</h2>
+<ol class="steps">
+<li><b>PHASE</b><br>WHAT WORKS WHEN IT ENDS. <span class="quiet">Proved by CHECK.</span></li>
+</ol>
+</section>
+
+<section>
+<h2>Where the change is</h2>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What changed there</th><th>Lines</th></tr>
+<tr><td>PART<br><code>PATH</code></td><td>ONE SENTENCE</td><td class="num"><span class="good">+ADDED</span> <span class="bad">−DELETED</span></td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>What was proved</h2>
+<div class="scroll"><table>
+<!-- The verdict's class is good for passed, bad for failed, wait for blocked. -->
+<tr><th>Claim</th><th>Action</th><th>Evidence</th><th>Verdict</th></tr>
+<tr><td>CLAIM</td><td>WHAT A USER DOES</td><td>WHAT IT SHOWS<br><code>FILE</code></td><td class="CLASS">VERDICT</td></tr>
+</table></div>
+</section>
+
+<section class="ask">
+<h2>Your call</h2>
+<p>THE QUESTION, YOUR PICK, AND WHAT EACH ANSWER COSTS.</p>
+</section>
+</body>
+</html>

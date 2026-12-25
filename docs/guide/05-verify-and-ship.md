@@ -28,7 +28,9 @@ Match the check to the change:
 
 Ask for the proof as an artifact you can inspect yourself: the failing test and then the passing one, a before and after recording, the trace, the screenshot.
 For a feature, a bug fix or a large effort, the lead writes it as one table in `evidence/verify.md`: each claim, the action a user takes, the file that proves it, and a verdict of passed, failed or blocked.
-It copies the few artifacts it cites into `evidence/proof/` and shows you the table at the end, as a page on T3.
+It copies the few artifacts it cites into `evidence/proof/` and shows you the table at the end, on a page that also shows what changed for users, before and after, and where the change is in the code.
+On T3 the page appears in the thread, and elsewhere you get the file to open in a browser.
+Ask for a page at any time, such as "show me the plan as a page", or name another visual skill you have installed for the lead to use.
 `tstack.mjs check` refuses a proof that cites no evidence file, so a confident sentence alone cannot pass.
 With PR delivery, the PR shows each changed screen before and after.
 To keep each repair round short, the lead runs the checks most likely to fail first, reuses a claim whose inputs have not changed since it passed, and deletes old run output that nothing cites.

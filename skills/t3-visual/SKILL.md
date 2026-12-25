@@ -31,6 +31,7 @@ Show one idea per page, and show the pages in the order the reader needs them.
 ## 2. Build the page
 
 Write the page to a file first.
+For a plan, a finished change or a table of results, copy [page.html](page.html), which has the theme colors and the sections ready.
 In a tstack task, put it in the task's `evidence/` folder.
 Elsewhere, put it in a scratch folder outside the repo.
 The file lets you cite the page, show it again, and hand it from a worker to its lead.
@@ -39,6 +40,8 @@ The file lets you cite the page, show it again, and hand it from a worker to its
   A library from a CDN loads as-is, so the page breaks when that URL changes or the network is off.
 - Take every color from T3's theme variables, such as `--foreground`, `--muted-foreground`, `--border`, and `--chart-1` to `--chart-6` for data series, so the page reads in both light and dark.
 - Give a local image as a `data:` URI, so the page file carries it, or by its absolute path at its original size, which T3 inlines only in a thread with Full access.
+  T3 refuses an image over 10 MiB, and a page over 25 MiB with its images inlined, by its source at 75f4e27f75b6, read on 2026-12-25.
+  For more than that, scale the images down, or move some to a second page.
 - Label each axis with its unit, start a bar chart's axis at zero, and label each series beside its line or bar when there are four or fewer.
 - Give the question the page answers to `html_render` as its title, and leave the page itself without a banner title.
 
@@ -67,6 +70,8 @@ That section owns when to use T3's browser and device tools, which tab to reuse,
 A screenshot you saved from them goes into a page like any other local image.
 
 ## In a tstack task
+
+[visuals.md](../tstack/references/visuals.md) says which pages a lead owes the human and what each one holds.
 
 A worker's `html_render` shows only in the worker's own thread, which the human may never open.
 So a worker writes its page to the task folder and returns the path, and the lead previews and shows it.

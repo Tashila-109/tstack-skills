@@ -124,12 +124,13 @@ These hold for every role, whatever a playbook says.
 
 The report opens with who the work is for and what changes for them, then what the next maintainer inherits.
 It names each principle you applied and the decision it changed, citing only principles whose `SKILL.md` you read during this task.
+Above its last two headings, one `Visual:` line names the page you show the human at Finish, or says why there is none, as [references/visuals.md](references/visuals.md) says.
 It ends with `## Remember`, short lessons a later task in this project should know, and `## Follow-ups`, one list item per out-of-scope fix you propose, or a line saying there are none.
 
 ### Finish
 
 1. Tell the human the outcome from `report.md`: who it is for, what changed for them, how it was proved, what the next maintainer inherits, and the follow-ups.
-   Show the proof as [references/proof.md](references/proof.md#show-it) says.
+   Show the page the report's `Visual:` line names, as [references/visuals.md](references/visuals.md#show-it) says, and a ship task's proof as [references/proof.md](references/proof.md#show-it) says.
    For `pr` delivery, give the PR's full URL, or say that the task closed before it opened one.
    A lead that a coordinator launched reports done to it with the head SHA of its task branch, or reports its task closed, and stops here.
 2. A scout, a task closed by a granted `close` decision, or a `babysit` task has nothing of its own to merge, so skip to step 4.

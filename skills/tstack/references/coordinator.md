@@ -18,12 +18,14 @@ Answer a status question as the router's [Status](../SKILL.md#status) says, from
    - Progress is not news.
      Pass on only what changes something for the human.
    - For a decision, ask the human as [decisions.md](decisions.md#for-a-coordinators-lead) says, record their answer in the decision file, and send it to the lead.
+     When the lead's message gives a page, show it first, as [visuals.md](visuals.md#show-it) says.
    - For a handoff, start a fresh lead from the handoff file, as the **handoff** skill's "Relaunching a lead" says.
    - On the human's stop, hold every running lead, as dispatch.md's hold verb says, until the human releases it.
      Set each item's State to `held: <the human's words>, <date>` once the runtime reference's hold says the lead is held, to `hold requested: <the human's words>, <date>` until then, and set it back when you release the lead.
 3. When a lead reports done, run `tstack.mjs check <id> --head <its head SHA>`.
    A refusal goes back to the lead.
    Read `report.md` and the evidence it cites, then audit and merge as the program playbook says.
+   Show the human the page its `Visual:` line names, for a closed task too.
    When the human declines the merge, tell the lead to close its task as [decisions.md](decisions.md#close-a-task) says, and wait for its closed report.
    A lead that reports its task closed has a granted `close` decision and nothing to merge: run `tstack.mjs check <id>` without `--head`, skip the audit and the merge, record the item as closed with its reason in the program's queue, and go to step 4's lessons.
 4. After each merge, clean up per the runtime reference.

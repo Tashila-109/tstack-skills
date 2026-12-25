@@ -59,7 +59,7 @@ Read the skill before you recommend it, and give one example prompt.
 | Get a prompt rewritten deeper, not bigger, before sending it; it returns the prompt and does not do the task | [sharpen](../sharpen/SKILL.md) |
 | Learn the expert words for what they're building, including words borrowed from neighboring fields, with every cited source checked, and get their description rewritten with them | [reframe](../reframe/SKILL.md) |
 | Draw a system, a data flow, a request path or a data model, from the code or as a design | [chart](../chart/SKILL.md), or the [charting](../tstack/playbooks/charting.md) playbook for charts a second agent checks |
-| See a chart, a comparison, a before and after or an evidence page inline in a T3 thread | [t3-visual](../t3-visual/SKILL.md) |
+| See a plan, a finished change, a chart, a comparison or a before and after as a page inline in a T3 thread | [t3-visual](../t3-visual/SKILL.md) |
 | Get findings with no code change | the [investigation](../tstack/playbooks/investigation.md) playbook |
 | Explore another project, or upstream's latest changes, and pick what this one should take | the [deep-dive](../tstack/playbooks/deep-dive.md) playbook |
 | Diagnose a live symptom, or a captured profile, with no fix yet | [runtime-forensics](../tstack/playbooks/runtime-forensics.md) or [trace-forensics](../tstack/playbooks/trace-forensics.md) |

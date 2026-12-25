@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 import { Refusal, backlog, brief, check, checkSeats, exclude, isTransient, linkSkills, loadModels, lock, main, parseModels, parseSteps, preflight, prVerdict, refPath, seat, status, taskHome, unlock } from "./tstack.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const REPORT = "done\n\n## Remember\n\nnothing new\n\n## Follow-ups\n\nnone\n";
+const REPORT = "done\n\nVisual: none, the outcome is one sentence\n\n## Remember\n\nnothing new\n\n## Follow-ups\n\nnone\n";
 const PLAYBOOK = `### Sample
 
 1. Ground the change.
@@ -2093,4 +2093,93 @@ test("check and status judge a reopened question by the same newest file", () =>
 	decide("reuse-2", "taken\nthe code, under `decisions/away.md`");
 	assert.throws(() => check(home, "dive"), /decisions\/reuse-2\.md is a question the playbook names/);
 	assert.match(status(home, "dive"), /^open decisions: 1$/m);
+});
+
+
+test("check requires the report to name the page shown to the human, or why there was none", () => {
+	const { home } = scratch();
+	brief(home, "vis", { playbook: "investigation", goal: "explain", finish: "answered", kind: "scout" });
+	const task = join(home, "tasks", "vis");
+	mkdirSync(join(task, "evidence", "pages"), { recursive: true });
+	mkdirSync(join(task, "charts"));
+	writeFileSync(join(task, "evidence", "how.md"), "trace\n");
+	const report = (visual) => writeFileSync(join(task, "report.md"), `done\n\n${visual}\n\n## Remember\n\nx\n\n## Follow-ups\n\nnone\n`);
+	const noLine = ["", "Visual:", "Visual: none", "Visual: none,", "Visual: none, <reason>", "```\nVisual: none, pasted example\n```", "<!--\nVisual: none, draft\n-->", "Visual: https://example.com/page", "Visual: evidence/../brief.md", "Visual: none, no page\nVisual: evidence/how.md"];
+	for (const line of noLine) {
+		report(line);
+		assert.throws(() => check(home, "vis"), /report\.md needs one Visual: line/, line);
+	}
+	const page = join(task, "evidence", "pages", "from..to page.html");
+	report("Visual: evidence/pages/from..to page.html");
+	assert.throws(() => check(home, "vis"), /names evidence\/pages\/from\.\.to page\.html, which is not a finished page/);
+	for (const unfinished of [" \n", "skip: closed\n", "Skip: closed\n", readFileSync(new URL("../../t3-visual/page.html", import.meta.url), "utf8")]) {
+		writeFileSync(page, unfinished);
+		assert.throws(() => check(home, "vis"), /which is not a finished page/);
+	}
+	report("Visual: evidence/pages");
+	assert.throws(() => check(home, "vis"), /which is not a finished page/, "a folder is no page");
+	writeFileSync(page, "<p>answer</p>");
+	writeFileSync(join(task, "charts", "path.svg"), "<svg></svg>");
+	for (const line of ["Visual: evidence/pages/from..to page.html", "Visual: `evidence/pages/from..to page.html`", "Visual: charts/path.svg", "<!--\nVisual: none, draft\n-->\nVisual: charts/path.svg", "Visual: none, the answer is one sentence"]) {
+		report(line);
+		assert.match(check(home, "vis"), /^ok vis/, line);
+	}
+});
+
+test("a page a playbook names is finished HTML or a reasoned skip, and a gate's page names the version its latest decision asks about", () => {
+	const { home, playbooks } = scratch();
+	writeFileSync(join(playbooks, "gated.md"), "1. Design it.\n   Artifact: `evidence/pages/design.html`, `decisions/design.md`\n");
+	brief(home, "pg", { playbook: "gated", goal: "g", finish: "f", playbooksDir: playbooks });
+	const task = join(home, "tasks", "pg");
+	mkdirSync(join(task, "evidence", "pages"), { recursive: true });
+	mkdirSync(join(task, "decisions"));
+	const page = (text) => writeFileSync(join(task, "evidence", "pages", "design.html"), text);
+	const design = join(home, "design.md");
+	const decide = (file, content, answer) => {
+		writeFileSync(design, content);
+		const sha = createHash("sha256").update(content).digest("hex");
+		writeFileSync(join(task, "decisions", file), `# Approve?\n\nKind: design-approval\nSubject: \`${design}\` ${sha}\n\n## Answer\n\n${answer}\nwords, 2026-12-25\n`);
+		return sha;
+	};
+	const first = decide("design.md", "one", "granted");
+	for (const text of ["", "skip:", "skip: <reason>", "TODO", "<phase list>", "<!doctype html><!-- TEMPLATE: x --><p>x</p>"]) {
+		page(text);
+		assert.throws(() => check(home, "pg", 1), /missing step 1: evidence\/pages\/design\.html/, text);
+	}
+	page("skip: the design is four lines\n");
+	assert.match(check(home, "pg", 1), /^ok pg/);
+	page(`<!doctype html><p>design.md at ${first.slice(0, 12)}</p>`);
+	assert.match(check(home, "pg", 1), /^ok pg/);
+	decide("design.md", "one", "denied");
+	const second = decide("design-2.md", "two", "granted");
+	assert.throws(() => check(home, "pg", 1), new RegExp(`design\\.html, which does not name ${second.slice(0, 7)}`));
+	assert.match(status(home, "pg"), /step 1.*evidence\/pages\/design\.html/);
+	page(`<!doctype html><p>design.md at ${second}</p>`);
+	assert.match(check(home, "pg", 1), /^ok pg/);
+	for (const other of ["evidence/pages/design.svg", "evidence/pages/design.html"]) {
+		page(`skip: shown as ${other}\n`);
+		assert.throws(() => check(home, "pg", 1), /design\.html, which says it was shown as evidence\/pages\/design\.(svg|html), and that is not a finished page under evidence\/pages\//, other);
+	}
+	page("skip: shown as `evidence/pages/design.svg`\n");
+	writeFileSync(join(task, "evidence", "pages", "design.svg"), "<svg></svg>");
+	writeFileSync(join(task, "evidence", "pages", `design-${second}.svg`), "<svg></svg>");
+	for (const stale of ["design.svg`", `design.svg\`, for ${first}`, `design-${second}.svg\`, for ${first}`]) {
+		page(`skip: shown as \`evidence/pages/${stale}\n`);
+		assert.throws(() => check(home, "pg", 1), new RegExp(`design\\.html, which does not name ${second.slice(0, 7)}`), "another tool's visual goes stale too");
+	}
+	writeFileSync(join(task, "evidence", "verify.md"), "PASS\n");
+	for (const malformed of ["", " ``", " charts/design.svg", " design.svg", " `evidence/pages/`", " evidence/pages/../verify.md"]) {
+		page(`skip: shown as${malformed}, for ${second}\n`);
+		assert.throws(() => check(home, "pg", 1), /design\.html, which says it was shown as .*not a finished page under evidence\/pages\//, malformed);
+	}
+	for (const unfinished of ["skip:", "skip: <reason>", "skip: later"]) {
+		writeFileSync(join(task, "evidence", "pages", "todo.html"), unfinished);
+		page(`skip: shown as evidence/pages/todo.html, for ${second}\n`);
+		assert.throws(() => check(home, "pg", 1), /not a finished page/, unfinished);
+	}
+	writeFileSync(join(task, "evidence", "pages", "design, mobile.svg"), "<svg></svg>");
+	for (const path of ["`evidence/pages/design.svg`", "evidence/pages/design.svg", "`evidence/pages/design, mobile.svg`"]) {
+		page(`skip: shown as ${path}, for ${second.slice(0, 12)}\n`);
+		assert.match(check(home, "pg", 1), /^ok pg/);
+	}
 });
