@@ -20,9 +20,9 @@ Run state and evidence stay under `tasks/<id>/` in the task home, with a decisio
    It covers the problem, included and excluded scope, constraints, alternatives, the chosen approach, data boundaries, failure cases and observable acceptance criteria.
    Use [arena](../../arena/SKILL.md) for competing designs when evidence is needed.
    Read the finished document yourself, then review it with **two-axis-review** in `doc` scope, labelled `design`.
-   Commit it, or record its `shasum -a 256` when it stays out of Git, then open the `design` gate, a `design-approval` decision on `design.md` at that commit or hash, and wait for the human's answer.
+   Commit it, or record its `shasum -a 256` when it stays out of Git, then open the `design` gate, a `design-approval` decision on `design.md` at that commit or hash, show the human its page as [visuals](../references/visuals.md) says, and wait for the human's answer.
    Do not write `spec.md` while the design decision is unanswered.
-   Artifact: `evidence/reviews/design.md`, `decisions/design.md`
+   Artifact: `evidence/reviews/design.md`, `evidence/pages/design.html`, `decisions/design.md`
 3. **Spec, then gate.** Delegate the spec to a worker who reads the approved design and writes `spec.md` beside it, using the skeleton below. Keep the headings and sub-blocks in order. Repeat the phase section for each independently verifiable change. Name dependencies, key types, owned paths, acceptance criteria and exact verification commands. Order dependencies before consumers. A phase is not a file-count quota or a mandatory PR.
    Each box names the evidence that will check it. Keep boxes unchecked until that evidence exists. Write the body as a how-to using [Technical writing](../../technical-writing/SKILL.md), then [Unslop](../../unslop/SKILL.md). Appendices hold rationale, alternatives and risks. Replace every placeholder.
    Tests alone are not sufficient verification. A phase is verified only when its unit, live, and perf boxes are all checked. The live lanes exercise the affected surface using the project's actual verification skill or driver: look for `.agents/skills/verify-*/SKILL.md` and existing commands. Missing tools or credentials are blockers, not assumed proof. Use configured seats from the models file, not a hardcoded model or lane count.
@@ -31,9 +31,9 @@ Run state and evidence stay under `tasks/<id>/` in the task home, with a decisio
    That output names the spec's SHA-256, and `tstack.mjs check` refuses it once the spec has changed, so run the checker again after every edit.
    The checker is structural: it cannot verify that the evidence is true, approve anything, or authorize execution.
    Read the finished spec, review it with **two-axis-review** in `doc` scope, labelled `spec`, and run the checker again on the reviewed spec.
-   Commit it or record its hash, open the `spec` gate, a `spec-approval` decision on `spec.md` at that commit or hash, and wait for the human's answer.
+   Commit it or record its hash, open the `spec` gate, a `spec-approval` decision on `spec.md` at that commit or hash, show the human its page, and wait for the human's answer.
    A deadline, a tool call or a passing checker never answers a decision.
-   Artifact: `evidence/reviews/spec.md`, `evidence/check-plan.md`, `decisions/spec.md`
+   Artifact: `evidence/reviews/spec.md`, `evidence/check-plan.md`, `evidence/pages/spec.html`, `decisions/spec.md`
 4. **Hand back.** Return both document paths, the phase order and ownership, the prototype findings, open questions, the verification requirements and the checker output in `report.md`.
    The lead commits the documents; workers return uncommitted files and evidence.
 
@@ -48,7 +48,7 @@ Run this in the planning task's own thread when the human changes a design or sp
   Save the probe and its result table under `evidence/probes/`.
 - Delegate the edit, scoped to the changed sections, then review it with **two-axis-review**, labelled `amend-<n>`.
   Run the checker again when the spec changed.
-- Open the next gate for each changed document, and each gate after it, as [decisions](../references/decisions.md#open-a-decision-lead) says, such as `design-2` and then `spec-3`.
+- Open the next gate for each changed document, and each gate after it, as [decisions](../references/decisions.md#open-a-decision-lead) says, such as `design-2` and then `spec-3`, each with its page built again.
 - After the grant, notify the building lead once, with the granted decision paths, each document's commit or hash, and what changes in each phase.
 
 ## Spec skeleton

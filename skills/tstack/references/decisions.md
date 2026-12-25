@@ -76,6 +76,7 @@ It also refuses a `design` or `spec` gate that has another Kind or no such Subje
 1. Start the independent work the decision does not gate, such as workers that can run meanwhile.
 2. Ask the human in your thread, through your harness's structured question tool when it has one, and otherwise in plain text, ending your turn.
    Give the one-line question, the options, and which one you recommend, with the decision file's path.
+   At a design or spec gate, show its page first, as [visuals.md](visuals.md) says.
 3. When they answer, append it to the file:
 
    ```markdown

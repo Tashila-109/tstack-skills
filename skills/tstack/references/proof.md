@@ -94,7 +94,7 @@ Prove the change against that design, not only against the brief's words.
 ## Show it
 
 At Finish, show the human the table and its images, not a path to them.
-- On T3, publish `verify.md` with its images inlined as a page, following the [t3-visual skill](../../t3-visual/SKILL.md).
+- Put them on the change page that [visuals.md](visuals.md) describes, with the images inlined.
 - With `pr` delivery, the PR's `## Verification` bullets come from the table.
   The PR body shows the images too, attached as [Opening a PR](../playbooks/opening-a-pr.md) says: each changed screen before and after, a new screen after only, a removed screen before only with what shows it is gone, such as the updated navigation, or a design proof's side-by-sides, and a recording when the change is motion or timing.
-- Elsewhere, put the table in the reply and give the absolute path of `evidence/proof/`.
+- With no change page, or no tool that shows one in the conversation, put the table in the reply too and give the absolute path of `evidence/proof/`.

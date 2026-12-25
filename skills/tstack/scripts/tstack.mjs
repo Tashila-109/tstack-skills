@@ -35,9 +35,9 @@ const RESULT = /\bresults\/[a-z0-9][a-z0-9.-]*\.md\b/g;
 const BRIEF = /\bbriefs\/[a-z0-9][a-z0-9.-]*\.md\b/g;
 const PROOF = "evidence/verify.md";
 const CITED = /`(evidence\/[^`\r\n]+)`/g;
-const SKIPPED = /^\s*skip:\s*\S/im;
+const SKIPPED = /^\s*skip:\s*[^\s<]/im;
 // A whole file skipped: its first line is the skip line, so a stray skip note inside a finished file excuses nothing.
-const WHOLLY_SKIPPED = /^\s*skip:\s*\S/;
+const WHOLLY_SKIPPED = /^\s*skip:\s*[^\s<]/i;
 const PR_VERDICT = /^(READY|MERGED|WAITING|BLOCKER|CLOSED)\b.*\(head ([0-9a-f]{12})\)\s*$/gm;
 const LOOSE_COMMIT = /^Subject:[^\n`]*`[^`]+`\s+at\s+(?![0-9a-f]{7,40}\b)(\S+)/im;
 const ANSWERED = /^##\s+Answer\s*\n+\s*(granted|answered)\b/im;
@@ -67,6 +67,11 @@ const EXISTING_PRS = new Set(["babysit", "shipping"]);
 const REPORT_MODES = new Set(["background", "threads-only", "check"]);
 // A proof that reuses an earlier run records the comparison as this command, and check --head runs it again against the head.
 const REUSED = /`git diff --quiet ([0-9a-f]{7,40}) \S+ -- ([^`]+)`/g;
+// The page template opens its body with this comment, so a page that still holds it was never finished.
+const TEMPLATE = "<!-- TEMPLATE";
+// A gate or a phase list shown with another tool names that tool's file instead of holding a page.
+const SHOWN_AS = /^\s*skip:\s*shown as\s+`?(evidence\/pages\/[^`\n]*[^`\s])/i;
+const PAGE = /^evidence\/pages\/([a-z0-9][a-z0-9-]*)\.html$/;
 const LIST_ITEM = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*\S)\s*$/;
 const ACCEPTANCE = {
 	phase: "The human accepts each phase before the next one starts: show its commit, its proof and a summary to review the code from, and wait for their word.",
@@ -301,9 +306,22 @@ function gateGap(taskDir, path) {
 	return decisionGap(family, latestDecision(taskDir, family)?.text ?? "");
 }
 
-// A decision counts once it is answered as its gate needs, and any other artifact once it is not blank.
-function present(taskDir, path, text) {
-	return path.startsWith("decisions/") ? !gateGap(taskDir, path) : Boolean(text.trim());
+// What an artifact still lacks, or undefined when it counts: a decision once it is answered as its gate needs, a page once it is finished, and any other once it is not blank.
+function artifactGap(taskDir, path, text) {
+	if (path.startsWith("decisions/")) return gateGap(taskDir, path) || undefined;
+	if (PAGE.test(path)) return pageGap(taskDir, path, text);
+	return text.trim() ? undefined : "";
+}
+
+// The human reads a gate's page to answer the gate, so it names the version the latest decision asks about.
+function pageGap(taskDir, path, text) {
+	const other = text.match(SHOWN_AS)?.[1];
+	if (other) return finishedVisual(taskDir, other) ? undefined : `, which says it was shown as ${other}, and that is not a finished page`;
+	if (WHOLLY_SKIPPED.test(text)) return undefined;
+	if (!/<!doctype html|<html/i.test(text) || text.includes(TEMPLATE)) return ", which is not a finished page or a skip: <reason> line";
+	const subject = subjectOf(latestDecision(taskDir, path.match(PAGE)[1])?.text ?? "");
+	const version = (subject?.hash ?? subject?.commit)?.slice(0, 7);
+	return version && !text.includes(version) ? `, which does not name ${version}, the version its latest decision asks about: build the page again` : undefined;
 }
 
 // Whether the task ends in a PR of its own.
@@ -343,13 +361,13 @@ export function check(home, id, through, head, cwd = process.cwd(), globalDir = 
 		const full = insideTask(taskDir, path);
 		const text = existsSync(full) && statSync(full).isFile() ? readFileSync(full, "utf8") : "";
 		if (waived(closed, path, text)) continue;
-		if (!present(taskDir, path, text))
-			problems.push(`missing ${step}: ${path}${path.startsWith("decisions/") ? gateGap(taskDir, path) : ""}`);
+		const gap = artifactGap(taskDir, path, text);
+		if (gap !== undefined) problems.push(`missing ${step}: ${path}${gap}`);
 		else if (path === PROOF) problems.push(...proofGaps(taskDir, text, Boolean(task.design)).map((gap) => `${step}: ${path} ${gap}`));
 		else if (DELEGATED.has(path)) problems.push(...delegationGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
 		else if (closing.includes(path)) problems.push(...closingGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
 		else if (MAYBE_DELEGATED.has(path) && !skipped(text)) problems.push(...delegationGaps(taskDir, path, text).map((gap) => `${step}: ${path} ${gap}`));
-		else if (path === "report.md") problems.push(...reportGaps(text));
+		else if (path === "report.md") problems.push(...reportGaps(taskDir, text));
 	}
 	// A proof no step names, such as one the lead wrote for a playbook without a proving step, is still held to its shape.
 	const proof = readIfFile(insideTask(taskDir, PROOF));
@@ -487,12 +505,27 @@ function delegationGaps(taskDir, path, text) {
 	return gaps;
 }
 
-function reportGaps(text) {
+function reportGaps(taskDir, text) {
 	const body = prose(text);
 	return [
+		...visualGaps(taskDir, body),
 		...["## Remember", "## Follow-ups"].filter((h) => !new RegExp(`^${h}\\s*$`, "m").test(body)).map((h) => `report.md has no ${h} heading`),
 		...(/\u2014/.test(body) ? ["report.md uses a long dash: rewrite the sentence, as the unslop skill says"] : []),
 	];
+}
+
+// Any format counts, because the human may ask for a visual another tool makes.
+function finishedVisual(taskDir, path) {
+	const text = readIfFile(insideTask(taskDir, path));
+	return Boolean(text.trim()) && !WHOLLY_SKIPPED.test(text) && !text.includes(TEMPLATE);
+}
+
+function visualGaps(taskDir, body) {
+	const said = [...body.replace(/<!--[\s\S]*?-->/g, "").matchAll(/^Visual:(.*)$/gm)].map((m) => m[1].trim().replace(/^`(.*)`$/, "$1"));
+	if (said.length === 1 && /^none,\s*[^\s<]/.test(said[0])) return [];
+	if (said.length !== 1 || !/^(evidence|charts)\/./.test(said[0]) || said[0].split("/").includes(".."))
+		return ["report.md needs one Visual: line: name the page under evidence/ or charts/ you show the human, or write none, <reason> (see references/visuals.md)"];
+	return finishedVisual(taskDir, said[0]) ? [] : [`report.md names ${said[0]}, which is not a finished page`];
 }
 
 // The commit a proof covers, from the prose above its table: its Head field, or else the first SHA there.
@@ -837,7 +870,7 @@ function taskFacts(home, queues, id, sized) {
 	const text = (path) => readIfFile(insideTask(taskDir, path));
 	const closed = closedBy(taskDir);
 	const named = namedDecisions(task);
-	const steps = task.steps.map((s) => ({ ...s, missing: s.artifacts.filter((path) => !present(taskDir, path, text(path)) && !waived(closed, path, text(path))) }));
+	const steps = task.steps.map((s) => ({ ...s, missing: s.artifacts.filter((path) => artifactGap(taskDir, path, text(path)) !== undefined && !waived(closed, path, text(path))) }));
 	const cited = new Set([join(taskDir, "report.md"), ...markdownUnder(join(taskDir, "evidence"))].flatMap((f) => prose(readIfFile(f)).match(RESULT) ?? []));
 	return {
 		task,
