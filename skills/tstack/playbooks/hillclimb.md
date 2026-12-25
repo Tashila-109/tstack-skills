@@ -9,7 +9,8 @@ Core discipline: one change, one measurement, keep or revert. Never stack untest
    Write the harness, its sensitivity proof and the benchmark checklist's answers to `evidence/harness.md`.
    Artifact: `evidence/harness.md`
 3. Open the decision log via the **show-me-your-work** skill. A `decisions.tsv`, one row per attempt: id, hypothesis, change, before, after, delta, tests, verdict (kept or reverted), note. Read it before each attempt. Keep it out of the tree (gitignored).
-   In a tstack task, the log is `evidence/decisions.tsv`.
+   In a tstack task, the log is `evidence/decisions.tsv`, in the format the **show-me-your-work** skill owns.
+   Its evidence cell links the attempt's before, after, delta and test output, and its result cell says kept or reverted.
    Artifact: `evidence/decisions.tsv`
 4. Ground each hypothesis in the architecture model from step 1, so it names a specific mechanism ("defer X off the boot path because it blocks first paint"), not "try memoizing something". For a perf metric, order hypotheses by the performance mantras in step 2 of the Perf issue playbook (`playbooks/perf-issue.md`). Borrow only their order, not that step's stop rule.
 5. Loop, one hypothesis per iteration:

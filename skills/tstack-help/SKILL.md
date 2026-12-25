@@ -112,6 +112,7 @@ The `principle-*` skills are indexed in the router, and the human steers with th
   `swarm` gives each worker its own slice, or races workers, and returns one table.
 - `interrogate` has adversaries on several models try to break the diff, and keeps only findings a run proves.
   `thermo-review` runs two strict reviewers on two model families, one for bugs and security, one for maintainability.
+  A bare "thermonuclear review" means `thermo-review`; run `thermo-nuclear-review` or `thermo-nuclear-code-quality-review` alone only when the human names that one axis.
   `blast-radius` looks for breakage outside the diff and proves the one fact that makes the change safe.
 - `recall` rebuilds the human's own context on a topic from recent sessions and the shared record.
   `ketchup` covers only this thread since the human's last message.
@@ -119,7 +120,7 @@ The `principle-*` skills are indexed in the router, and the human steers with th
 - `correct` starts from mistakes agents keep making and encodes each fix.
   `no-prose` audits the docs, rules and skills that exist, and deletes prose that fails blinded ablation.
 - `figure-it-out` designs one rigorous run and writes its phase list to a file.
-  `autonomous-run` drives one task to a checkable predicate without stopping.
+  `autonomous-run` is for a request that asks for the loop itself, and a fix or feature told to "run until done" keeps its own playbook.
 
 ## Fix a bad run
 
