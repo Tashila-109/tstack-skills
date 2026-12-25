@@ -57,5 +57,6 @@ Skip the page when a few lines of reply say everything and no screen changed.
 For a gate or a phase list, write `skip: <reason>` in the page's file.
 
 `report.md` has one line above `## Remember` for the page you show at Finish: `Visual: evidence/pages/change.html`, or `Visual: none, <reason>`.
+Copy a chart that lives in the repo into `evidence/pages/` first, because the line names a file in the task folder.
 A task that ends on a page the human already answered, such as an approved spec or a denied design, writes `Visual: none` with that reason.
 `tstack.mjs check` refuses a page that is blank or still has the template's comment, a gate's page that does not name the version its latest decision asks about, and a report without its one `Visual:` line.
