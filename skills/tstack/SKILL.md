@@ -139,15 +139,17 @@ Follow this after your context was compacted or rebuilt, when your launch block 
 
 1. Run `tstack.mjs status <id>`, and read this file's [Rules](#rules) and [Lead](#lead), your runtime reference and dispatch.md again.
 2. Only a session the human started to replace the task's lead takes it over first.
-   You skip this step when you are the lead `status` names, or when you have a launch block.
+   You skip this step when you have a launch block, or when you are the lead `status` names and it shows no `taking over from:`.
    - When `status` names a coordinator, or an unfinished row of an `<home>/autopilot-<name>.md` queue names the task, tell the human to ask the coordinator to relaunch its lead, and stop.
      When the human says that program is over, delete `<home>/tasks/<id>/coordinator.txt` and go on.
    - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
      Ask the human to confirm that the earlier session is finished with this task.
-   - Note the earlier lead's address, then record yourself in `lead.txt` as [Lead](#lead) step 1 says, keeping its `worktree:` line, so a wake there finds that the task is yours.
+   - Record yourself in `lead.txt` as [Lead](#lead) step 1 says, so a wake there finds that the task is yours.
+     Keep its `worktree:` line, and add `taking over from: <the earlier lead's address, or unknown>`.
    - Stop the earlier session's wakes as your runtime reference says.
    - A worker it left running still writes to the checkout.
      Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
+     Then delete the `taking over from:` line.
    - A ship task goes on in its own worktree, which `lead:` names.
      When it names none, find it with `git worktree list`, and ask the human when more than one could be it.
      When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file and naming the wakes you stopped.

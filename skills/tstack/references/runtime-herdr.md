@@ -165,9 +165,10 @@ At the start of a session, name yourself so leads can reach you:
 `herdr agent rename "$HERDR_PANE_ID" coordinator-<project>`, where `<project>` is the primary checkout's directory name, lowercased, with other characters turned into `-` and cut to fit.
 When an earlier coordinator still holds that name, take the next free one, such as `coordinator-<project>-2`.
 
-When you replace another coordinator, prompt only the leads `herdr agent get` shows as `idle` or `done`, then end your turn.
-A working lead may be waiting for you to settle so it can report, and waiting for it in turn would block you both.
-Prompt it on a later wake, once it has settled.
+When you replace another coordinator, prompt only the leads `herdr agent get` shows as `idle` or `done`.
+A working lead may be waiting for you to settle so it can report, and waiting for it inside your turn would block you both.
+So run `herdr agent wait <lead> --timeout 1800000` for it in the background and end your turn, then prompt it when that wait wakes you.
+On a timeout, start the wait again.
 
 ### Talking to a lead
 

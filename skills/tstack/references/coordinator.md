@@ -4,14 +4,14 @@ A coordinator follows this file instead of the router's Lead section.
 
 You run an autopilot program from the primary checkout, and you never edit project files.
 The programs need T3 Code or Herdr to start and hold leads, so on the standalone runtime follow its [Coordinator](runtime-standalone.md#coordinator) section instead.
-At the start of a session, and after your own context was compacted or rebuilt, read the newest `<home>/handoff/coordinator-*.md` when one exists, then reconcile: run `tstack.mjs status`, and for each running task in the program's `<home>/autopilot-<name>.md`, read `<home>/tasks/<id>/lead.txt` and check that lead's state through the runtime.
+At the start of a session, and after your own context was compacted or rebuilt, read the newest `<home>/handoff/coordinator-*.md` that names this program when one exists, then reconcile: run `tstack.mjs status`, and for each running task in the program's `<home>/autopilot-<name>.md`, read `<home>/tasks/<id>/lead.txt` and check that lead's state through the runtime.
 
 When you replace another coordinator, take its program over before anything else:
 
 - Write your own thread ID or agent name to `<home>/tasks/<id>/coordinator.txt` for each running task.
 - Then run `tstack.mjs status <id>` for each of those tasks, and put each open decision it lists to the human, unless the handoff says they already have it.
 - Send each running lead `coordinator <id>: I replaced your coordinator. Send again your last report, decision or handoff that got no answer.`
-- Arm the program's check-in again when the handoff says the human agreed to one.
+- Delete the schedule `<home>/autopilot-<name>-heartbeat.txt` still records, because it wakes the old session, then arm the check-in again when the handoff says the human agreed to one.
 
 The queue is a table with a `Task` column and a `State` column, because `status` reads each item's state from it.
 Answer a status question as the router's [Status](../SKILL.md#status) says, from `tstack.mjs status` with no ID.

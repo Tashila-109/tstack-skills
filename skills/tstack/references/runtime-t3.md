@@ -83,11 +83,11 @@ Never delete it yourself.
 Your address in `lead.txt` is your `currentThreadId`.
 When a wake finds another thread there, that lead owns the task now: end your turn and change nothing.
 
-To stop an earlier lead's wakes when you take its task over, use the thread ID you noted from `lead.txt`.
-When there was none, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
+To stop an earlier lead's wakes when you take its task over, use the thread ID on the `taking over from:` line of `lead.txt`.
+When it is unknown, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
 Then:
 
-1. Read it with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
+1. Read that thread with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
    When it still runs, tell the human and wait for their word.
 2. Note the interval and prompt of the schedule in `<home>/tasks/<id>/heartbeat.txt` from `list_scheduled_tasks`, then delete it with `delete_scheduled_task`, then that file.
 3. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
