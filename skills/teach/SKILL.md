@@ -75,6 +75,7 @@ A lesson is one self-contained HTML file that teaches one tightly scoped thing t
 - Teach only the knowledge the target skill needs, then make the human practice it.
 - Give practice a tight feedback loop, immediate and ideally automatic: a quiz, a small in-browser task, or a checklist of real-world steps.
 - Write every quiz answer at the same length and format, and vary which position holds the right one, so nothing but knowledge picks it.
+- Cite only URLs you opened this session.
 - Cite a source from `RESOURCES.md` for every claim, and recommend one primary source to read or watch next.
 - Link related lessons and reference documents.
 - Remind the human to bring their questions back to you.

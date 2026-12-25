@@ -10,7 +10,8 @@ The page is a self-contained HTML document that T3 draws in the thread with the 
 `html_preview` draws a page off screen and returns a screenshot, the console output and the page's height.
 `html_render` shows the page in the thread.
 Their tool descriptions own the layout and theme rules, so read them before you build the first page.
-Without these tools you are not on T3, so write the page to a file, give its absolute path, and put what it shows in the reply.
+When your harness lists tools on demand, look both up by name before you call them missing.
+If they are, write the page to a file, give its absolute path, and put what it shows in the reply.
 
 ## 1. Decide what to show
 
@@ -37,7 +38,7 @@ The file lets you cite the page, show it again, and hand it from a worker to its
 - Inline every style and script, and draw charts as inline SVG.
   A library from a CDN loads as-is, so the page breaks when that URL changes or the network is off.
 - Take every color from T3's theme variables, such as `--foreground`, `--muted-foreground`, `--border`, and `--chart-1` to `--chart-6` for data series, so the page reads in both light and dark.
-- Give a local image as a `data:` URI, so the page file carries it, or by its absolute path, which `html_preview` inlines.
+- Give a local image as a `data:` URI, so the page file carries it, or by its absolute path at its original size, which T3 inlines only in a thread with Full access.
 - Label each axis with its unit, start a bar chart's axis at zero, and label each series beside its line or bar when there are four or fewer.
 - Give the question the page answers to `html_render` as its title, and leave the page itself without a banner title.
 
@@ -46,12 +47,13 @@ It writes `<name>.html` beside the chart, a page that draws the chart in the thr
 
 ## 3. Preview it
 
-Pass the page to `html_preview` with `appearance: "dark"`, then again with `appearance: "light"`.
+Pass the page's absolute path to `html_preview` as `path`, with `appearance: "dark"`, then again with `appearance: "light"`.
+Below Full access T3 refuses `path`, so pass the page as `html` instead, with its images as `data:` URIs and at most 512,000 characters in all.
 If it says the browser is still installing, call it again in a minute.
 Look at each screenshot for clipped or overlapping text, labels too faint to read, and empty space.
-Fix every error the console output lists.
+Fix every error the console output lists, and every image it names under `missingImages`.
 Check it at `width: 390` too when the page has a wide table or side-by-side images, because a phone shows the thread at about that width.
-The step is done when both screenshots read correctly and the console shows no errors.
+The step is done when both screenshots read correctly, no image is missing, and the console shows no errors.
 
 ## 4. Show it
 
@@ -62,7 +64,7 @@ The reply says what the page means, the conclusion or the decision it supports, 
 
 To show a web app or a simulator as it runs, follow [Proving on the real surface](../tstack/references/runtime-t3.md#proving-on-the-real-surface).
 That section owns when to use T3's browser and device tools, which tab to reuse, and which tabs to close.
-A screenshot you saved from them goes into a page by its absolute path.
+A screenshot you saved from them goes into a page like any other local image.
 
 ## In a tstack task
 

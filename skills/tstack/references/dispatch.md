@@ -64,7 +64,7 @@ Stop and ask the human to run `tstack-setup`.
 
 When a seat fails to launch, because the provider is down, logged out, or lacks the model:
 - a single-seat role stops, and the lead asks the human;
-  on T3, `tstack.mjs check-seats` on a saved `orchestrator_capabilities` result names each failing seat, the ID its model goes by when only the provider prefix differs, and each seat T3's short list left out, which a saved `search` result settles;
+  on T3, `tstack.mjs check-seats` on a saved `orchestrator_capabilities` result names each failing seat, the ID its model goes by when only the provider prefix differs, and each seat T3's short list left out, which a saved `search` result settles only when it lists the model, so a seat no search finds goes to the human;
 - a panel continues with the seats that launched, and the result names each dropout.
 
 Never run a seat on a different model than the one configured without the human's word.
@@ -146,7 +146,7 @@ A one-command unit may collapse the template to a paragraph that still names goa
 ## Results
 
 A worker writes its result once, to the result path its preamble names, normally `<home>/tasks/<id>/results/<name>.md`, and ends with one verdict line: `DONE <summary>`, `BLOCKED <why>`, or `FAILED <why>`, as the [worker preamble](worker-preamble.md) says.
-When a skill says a subagent returns its output in its response, such as a swarm worker's report, that output goes in the worker's result file: on T3 you get back only its final line.
+When a skill says a subagent returns its output in its response, such as a swarm worker's report, that output goes in the worker's result file: on T3 you may get back only its final message.
 You own every worker's work.
 Review the diff yourself and write your own summary.
 Do not pass on what the worker said.
@@ -159,7 +159,7 @@ The verdict is read only from a result's last line.
 A worker you cancel, or a brief you never sent, still gets a result: `FAILED <why it never finished>`.
 
 Give new work to a fresh worker with consolidated scope: the original brief, every later direction, and the previous result.
-Continue an existing worker only when the work needs state that worker alone holds, such as uncommitted changes or a process it still runs.
+Continue an existing worker only when the work needs state that worker alone holds, such as uncommitted changes or a process it still runs, or when the human asks to keep working with it.
 
 Judge a worker that seems stuck by its side effects, such as files it wrote, commits or its result file, not by its status text.
 Never message a worker only to check on it.

@@ -8,7 +8,7 @@ This guide shows how tstack maps onto Herdr, and how to check on running work.
 | Role | In Herdr | Checkout |
 | --- | --- | --- |
 | Lead | An agent in the pane where you started it. When the task moves, an agent named `<task id>-lead` in a new tab labelled with the task ID | Its own worktree under `~/.tstack/worktrees/<project>/<task id>`, on branch `task/<task id>` |
-| Worker | An agent named `<task id>-<name>` in a pane beside the lead | The lead's worktree |
+| Worker | An agent named `<task id>-<name>` in a pane beside the lead, or `<task id>-w<n>` when that name is over 32 characters, which its brief then records | The lead's worktree |
 | Coordinator | Only for an autopilot: the agent in the pane where you asked for it, named `coordinator-<project>` | The project folder |
 
 ## Start a task

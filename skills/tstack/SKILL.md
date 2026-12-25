@@ -237,7 +237,7 @@ Each principle's leaf is `../principle-<name>/SKILL.md` beside this skill.
 
 **Always stop** for irreversible actions: force-pushes, deploys, data deletion, messages to people outside the project, and every merge. Rules 2 and 3 above own these.
 
-**Session overrides:** "Don't stop" / "run until done" / "be fully autonomous" → keep going. They never extend to merging or discarding work.
+**Session overrides:** "Don't stop" / "run until done" / "be fully autonomous" → keep going in the playbook that fits the work. They never extend to merging or discarding work.
 
 **Away.** "afk" / "I'm away" / "stepping out" / "going to bed" / "babysit the rest" → keep going, and take your own recommendation on `question` decisions under an away grant, as [decisions.md](references/decisions.md#while-the-human-is-away) says.
 Away mode applies to whichever playbook is running, and never switches playbooks.
@@ -277,10 +277,12 @@ Take the first row that fits, because rows run from the most specific request to
 | --- | --- | --- |
 | A chart of a system, a data flow, a request path or a data model, from the code or as a design ("draw", "diagram", "map out"). Brief it as a scout unless the charts go in the repo. | `charting` | Adapted |
 | Exploring another project to decide what this one should take from it ("deep dive on X", "what should we take from X", "go over upstream's latest changes"). Brief it as a scout. | `deep-dive` | Adapted |
-| A read-only question: how does X work, why was Y built this way, are we sure about Z, should we do X or Y. Brief it as a scout. | `investigation` | Adapted |
 | A read-only sweep that ranks spreading anti-patterns and proposes the strongest fix for each. Brief it as a scout. | `gardener` | Adapted |
 | A runtime symptom (leak, idle-CPU spin, glitch) to diagnose from live instrumentation. The deliverable is a diagnosis, not a fix. Brief it as a scout. | `runtime-forensics` | As written |
 | A captured profiling artifact (cpuprofile, trace, spindump, heap snapshot) to diagnose after the fact. Brief it as a scout. | `trace-forensics` | As written |
+| A read-only question: how does X work, why was Y built this way, are we sure about Z, should we do X or Y. Brief it as a scout. | `investigation` | Adapted |
+| A queue of independent PRs to build, verify and merge under one grant from the human. | `autopilot-full` | Coordinator's program |
+| A queue of changes to build and verify as PRs the human lands ("autopilot, don't merge"). | `autopilot-stack` | Coordinator's program |
 | A throwaway sketch that settles a design or behavior question by observing it ("prototype", "mock it up", "sketch it to decide"). | `prototype` | As written |
 | Pixel-exact UI equivalence: matching two implementations or migrating a styling system. | `visual-parity` | As written |
 | Testing how a skill, structure, or prompt change affects agent behavior before promoting it. | `eval` | As written |
@@ -288,10 +290,10 @@ Take the first row that fits, because rows run from the most specific request to
 | Sustained improvement of one metric against a target, one measured change at a time. | `hillclimb` | As written |
 | A measured slowness to trace and improve against a baseline. | `perf-issue` | As written |
 | A plan for work that spans phases or stacked PRs. Building it is a later Figure it out task. | `multi-phase-plan` | Adapted |
-| A long task to drive to a checkable predicate without stopping ("run until done"). | `autonomous-run` | As written |
+| The human asks for the loop itself, toward a checkable predicate ("run it autonomously until X", "loop until X"). "Run until done" on a fix, a feature or a refactor keeps that work's own row, as [Autonomy](#autonomy) says. | `autonomous-run` | As written |
 | Finishing a PR, branch or agent thread that someone else started, keeping their credit ("take over"). | `takeover` | Adapted |
 | Bringing an old PR up to date with its base, and judging whether it should still land ("modernize", "rebase this PR"). | `modernize` | Adapted |
-| A large or cross-cutting effort (a migration across many call sites, an ambitious multi-part change), or work the human will review after stepping away, even when a narrower row below fits. | `figure-it-out` | Adapted |
+| A large or cross-cutting effort (a migration across many call sites, an ambitious multi-part change), even when a narrower row below fits. | `figure-it-out` | Adapted |
 | A reported defect to reproduce, root-cause, and fix with runtime evidence. | `bug-fix` | Adapted |
 | A behavior-preserving change to structure (rename, extract, inline, dedupe, move). | `refactoring` | Adapted |
 | New or changed behavior, built from a named data shape. | `feature` | Adapted |
@@ -301,8 +303,6 @@ Take the first row that fits, because rows run from the most specific request to
 | The delivery checkpoint at the end of another playbook. | `opening-a-pr` | Adapted |
 | Driving a PR or a stack to merge-ready: conflicts, review threads, CI. | `babysit` | Adapted |
 | Verifying a green stack and landing the verified run. | `shipping` | Adapted |
-| A queue of independent PRs to build, verify and merge under one grant from the human. | `autopilot-full` | Coordinator's program |
-| A queue of changes to build and verify as PRs the human lands ("autopilot, don't merge"). | `autopilot-stack` | Coordinator's program |
 | A request no row above fits. | `figure-it-out` | Adapted |
 
 Each playbook is `playbooks/<name>.md` beside this file.

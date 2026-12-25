@@ -42,6 +42,8 @@ The temp directory is `$TMPDIR`, else `/tmp`, or `%TEMP%` on Windows.
 Print the path when done.
 If an argument named what the next session will do, shape the file around that.
 
+Start the file with the date and time you wrote it, and a line telling the next session that every claim was true then but may have moved on, so it checks any state, such as branches, PRs and issues, before acting on it.
+
 Include:
 
 - the goal and the next action;

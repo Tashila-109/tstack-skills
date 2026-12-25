@@ -32,7 +32,9 @@ Stop writing, and let no worker write in this checkout until both reports are co
 Record the head with `git rev-parse HEAD`.
 For `code`, resolve the fixed point with `git rev-parse <fixed-point>`.
 The diff is `git diff <base>...<head>` and the commits are `git log --oneline <base>..<head>`.
-The fixed point is usually the task record's `base`, or the last reviewed head for a later stage.
+When the human or the brief names the fixed point, use that.
+Otherwise, for a task's first review it is `git merge-base HEAD <base branch>`, where the base branch is the default branch, or the parent branch in a stack.
+For a later stage it is the last reviewed head.
 A bad ref, an empty diff, or a missing document fails here, before any delegation.
 
 ## 2. Find the spec sources
