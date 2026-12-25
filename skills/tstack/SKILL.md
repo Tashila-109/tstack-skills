@@ -182,6 +182,7 @@ A worker applies the ones that need no delegation and names the rest in its resu
 - Before commit → remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits. Before review → **no-comments**.
 - Shipping UI, a CLI, or a TUI → verify on that surface with the project's `verify-*` skill, or create one with **create-verification-skill**, and write the proof as [references/proof.md](references/proof.md) says. On T3, the runtime reference's surface tools drive a web UI or a simulator. For bug fixes, reproduce first on the same surface yourself.
 - A number you measured → **benchmark-checklist**.
+- A branch name in a shell command → put it in single quotes, because Git allows names that hold shell code, such as `$(...)`. A name that holds a single quote → stop and tell the human.
 - PR status → the Babysit playbook. Landing a green stack → the Shipping playbook.
 - Bot or agent review comments → judge each on its merits, per `references/bugbot-triage.md`.
 - Long or unattended work → **show-me-your-work**.
