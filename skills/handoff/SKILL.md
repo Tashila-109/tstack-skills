@@ -65,7 +65,10 @@ Workers never hand off: each gets a fresh context per brief, and unfinished work
    Commit a verified stage first if one is ready.
 2. Write `tasks/<id>/evidence/handoff-N.md` under the task home, where N is one more than the highest existing handoff number, starting at 1.
    The brief and the evidence files already hold the task's identity and progress, so point at them instead of restating them.
-3. Start the fresh lead as [Relaunching a lead](#relaunching-a-lead) says, then end the turn.
+   Name each wake the fresh lead must arm again: the heartbeat's interval and predicate, with the human's yes to it, and the watched PR's URL and what it waits for.
+   Name each lock the task still holds.
+3. Stop your own wakes, so this session never acts on a task the fresh lead owns: delete your heartbeat and its `heartbeat.txt`, stop watching your PR, and end any background wait.
+4. Start the fresh lead as [Relaunching a lead](#relaunching-a-lead) says, then end the turn.
    A lead that a coordinator launched sends the coordinator `handoff <id>: at <boundary>, <path to the handoff file>` instead, naming the phase that ended and the one that starts, such as `at implement → review`, and the coordinator relaunches it.
 
 ## Relaunching a lead
@@ -95,11 +98,16 @@ The phase-boundary tree above does not apply to it.
    - the next action;
    - the program file, each running task's ID, its `lead.txt`, and what the coordinator is waiting for from it;
    - open decisions, and replies owed to the human;
+   - whether the human agreed to a check-in, and its interval;
    - the human's standing instructions from this session, with their scope;
    - anything else only this session knows: dead ends, and the skills the next coordinator should load.
 
    Redact secrets and personal data as [Write the file](#write-the-file) says.
-3. Tell the human the path, and to start a new thread in the primary checkout with the tstack skill and the same program.
+3. Delete the program's check-in and its `autopilot-<name>-heartbeat.txt` if you armed one, so it does not wake this session again.
+4. Tell the human the path, and to start a new thread in the primary checkout, in this session's permission mode, with the tstack skill and the same program.
    Then stop working in this session.
+   When a lead's message still arrives here, do not act on it.
+   Once `<home>/tasks/<id>/coordinator.txt` names another coordinator, answer `coordinator <id>: I was replaced. Send that again to the address in coordinator.txt.`
+   Until then leave it, because the new coordinator asks each lead to send it again when it starts.
 
 A new coordinator reads the newest `<home>/handoff/coordinator-*.md` first, as the tstack skill's [coordinator reference](../tstack/references/coordinator.md) says.

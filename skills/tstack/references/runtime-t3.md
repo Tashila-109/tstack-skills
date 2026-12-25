@@ -80,6 +80,18 @@ A thread opened in New worktree mode already runs in its own worktree, on a bran
 The worktree belongs to T3.
 Never delete it yourself.
 
+Your address in `lead.txt` is your `currentThreadId`.
+When a wake finds another thread there, that lead owns the task now: end your turn and change nothing.
+
+To stop an earlier lead's wakes when you take its task over, use the thread ID on the `taking over from:` line of `lead.txt`.
+When it is unknown, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
+Then:
+
+1. Read that thread with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
+   When it still runs, tell the human, and change nothing in that checkout until its turn has ended.
+2. Find the schedule that `<home>/tasks/<id>/heartbeat.txt` names with `list_scheduled_tasks`, put its interval and prompt in the handoff file, then delete it with `delete_scheduled_task`, then that file.
+3. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
+
 ### launch-lead
 
 A coordinator uses this to start each lead, and a lead uses it to hand off its task to a fresh thread.
@@ -125,7 +137,7 @@ When intake finds you in the primary checkout, move this thread instead of start
 
 ### report and decide (a coordinator's lead)
 
-Send with `t3_thread_send`: `{ "threadId": "<coordinator from the launch block>", "message": "...", "mode": "queue", "clientRequestId": "<id>-lead-<n>" }`.
+Send with `t3_thread_send`: `{ "threadId": "<the coordinator's thread, as dispatch's report verb says>", "message": "...", "mode": "queue", "clientRequestId": "<id>-lead-<n>" }`.
 Start the message with `report <id>:`, `decision <id>:` or `handoff <id>:`.
 For a decision, end your turn after sending, and wait for the coordinator's answer.
 
@@ -282,6 +294,8 @@ It marks the thread and wakes nothing, so never use it for a worker, a dev serve
 
 Start with Full access and outside Plan mode, so your leads launch with it and their worktrees run the project action that runs on worktree create.
 A supervised coordinator can launch leads too, but its leads ask the human for each approval, and with a per-project install it launches them as [Facts to rely on](#facts-to-rely-on) says.
+A coordinator that replaces another runs in the same mode as the leads it takes over, because T3 refuses their reports to a thread with broader modes than theirs.
+When yours is broader, change nothing, and ask the human for a thread in the leads' mode.
 Pin your own thread with `t3_thread_organize` and `{ "action": "pin" }`, so T3 never auto-settles it.
 
 ### Talking to a lead
@@ -315,14 +329,15 @@ Without a yes, the wakes are your workers' completions, your leads' reports, the
 
 On a yes, call `schedule_task` with `schedule: { "type": "interval", "everyMs": <ms, at least 60000> }`, a `title` that names the task or program, and the prompt below.
 Each run posts that prompt into your own thread, after a busy turn ends.
-Tell the human when the next run is.
-Write the `scheduledTaskId` it returns to `<home>/tasks/<id>/heartbeat.txt`, or to `<home>/autopilot-<name>-heartbeat.txt` for a program.
+At once, write the `scheduledTaskId` it returns to `<home>/tasks/<id>/heartbeat.txt`, or to `<home>/autopilot-<name>-heartbeat.txt` for a program.
+Then tell the human when the next run is.
 
 A lead's prompt, with every `<...>` filled in:
 
 ```text
 tstack heartbeat for task <id>, until <predicate>.
 Run node <path to tstack.mjs> status <id>.
+If its lead line names another thread than yours, that lead owns the task: end your turn and change nothing.
 If the human stopped or interrupted you and has not since told you to go on, or status shows the task held or closed, call delete_scheduled_task with the ID in <home>/tasks/<id>/heartbeat.txt, delete that file, and end your turn.
 Otherwise collect each finished worker that status lists and you have not read, then check the predicate.
 ```

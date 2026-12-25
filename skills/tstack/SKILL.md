@@ -78,6 +78,7 @@ These hold for every role, whatever a playbook says.
    If established evidence already answers a question, answer it instead of starting a task.
    A question about where the project's work stands, such as "where did we leave off?", is one of those.
    Run `tstack.mjs status` with no ID and answer as [Status](#status) says, before you start anything.
+   A request to go on with a task that already has a folder under `<home>/tasks/` keeps that task: skip the rest of this list, write no new brief, and follow [Resuming a task](#resuming-a-task).
    A question about tstack itself, such as which skill or playbook fits, goes to the **tstack-help** skill.
 4. Pick the playbook from [Playbooks](#playbooks).
    Take the first row that fits.
@@ -103,9 +104,14 @@ These hold for every role, whatever a playbook says.
 
 ## Lead
 
-1. Read your brief, then your playbook file, in full.
+1. Record yourself in `<home>/tasks/<id>/lead.txt`, so other leads can reach you and a later session can find the work.
+   Its first line is your address, as the runtime reference says, and a `worktree: <path>` line names your checkout.
+   Keep what a launcher already wrote there about this session.
+   Then read your brief and your playbook file, in full.
    A lead that a coordinator launched skipped Intake, so when it writes seats to its task's `models.md`, it runs Intake step 7's `preflight` and `check-seats` with `--task <id>` before it goes on.
-2. Open a todo list whose first items are the brief's steps, copied word for word, before any task-specific item.
+2. Open a todo list.
+   Its first item stays open for the whole task: `After a compaction or a rebuilt context, follow the router's Resuming a task: <path to this file>, task <id>`.
+   Then come the brief's steps, copied word for word, before any task-specific item.
    A step you choose not to do stays on the list as `skip: <reason>`.
    An artifact it names still gets written, holding that skip line.
 3. Run the playbook.
@@ -126,6 +132,33 @@ The report opens with who the work is for and what changes for them, then what t
 It names each principle you applied and the decision it changed, citing only principles whose `SKILL.md` you read during this task.
 Above its last two headings, one `Visual:` line names the page you show the human at Finish, or says why there is none, as [references/visuals.md](references/visuals.md) says.
 It ends with `## Remember`, short lessons a later task in this project should know, and `## Follow-ups`, one list item per out-of-scope fix you propose, or a line saying there are none.
+
+### Resuming a task
+
+Follow this after your context was compacted or rebuilt, when your launch block names a handoff, or when the human asks a new session to go on with a task.
+
+1. Run `tstack.mjs status <id>`, and read this file's [Rules](#rules) and [Lead](#lead), your runtime reference and dispatch.md again.
+2. Only a session the human started to replace the task's lead takes it over first.
+   You skip this step when you have a launch block, or when you are the lead `status` names and it shows no `taking over from:`.
+   - When `status` names a coordinator, or an unfinished row of an `<home>/autopilot-<name>.md` queue names the task, tell the human to ask the coordinator to relaunch its lead, and stop.
+     When the human says that program is over, delete `<home>/tasks/<id>/coordinator.txt` and go on.
+   - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
+     Ask the human to confirm that the earlier session is finished with this task.
+   - Record yourself in `lead.txt` as [Lead](#lead) step 1 says, so a wake there finds that the task is yours.
+     Keep its `worktree:` line and any `taking over from:` line, and when there is none, add `taking over from: <the earlier lead's address, or unknown>`.
+   - Write the wakes you are about to stop to the next `evidence/handoff-N.md`, as the **handoff** skill's [In a tstack task](../handoff/SKILL.md#in-a-tstack-task) says, with a pointer to the handoff before it.
+     Then stop them as your runtime reference says.
+   - A worker it left running still writes to the checkout.
+     Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
+     Then delete the `taking over from:` line.
+   - A ship task goes on in its own worktree, which `lead:` names.
+     When it names none, find it with `git worktree list`, and ask the human when more than one could be it.
+     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says.
+3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
+   A step that names no artifact leaves none missing, so `status` alone cannot show it.
+   When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
+4. Run `status` again, then arm each heartbeat and PR watch that the handoff names and the task still needs, except a heartbeat whose ID it shows and your runtime still lists, or a PR watch of yours that is still armed.
+   `status` only reads the ID file, which can outlive its schedule.
 
 ### Finish
 
