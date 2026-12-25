@@ -112,7 +112,7 @@ granted
 <the human's words>, <date>
 ```
 
-Arm your heartbeat if none is armed, when the runtime has one, as its reference's Heartbeat says.
+When no heartbeat is armed and the runtime has one, follow its reference's Heartbeat, which says when you may arm it.
 Keep running the playbook you are in, because away mode never switches playbooks.
 
 Under the grant, answer a `question` decision yourself instead of asking it.
@@ -139,7 +139,7 @@ Taken: `decisions/3.md`, `decisions/4.md`
 ```
 
 Open your reply with each decision you took under it: its question, the option you took, and its path.
-Delete the heartbeat you armed for it.
+Delete the heartbeat if you armed one for it.
 When the human overrules a taken decision, record their answer in the next free decision file and revise the work it changed.
 
 `tstack.mjs check` refuses a `taken` answer on any kind but `question`, and an answer that cites an away grant but does not open with `taken`.

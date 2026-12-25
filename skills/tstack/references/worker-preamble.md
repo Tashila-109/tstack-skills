@@ -37,4 +37,6 @@ When you finish:
   Its last line is your verdict: DONE <summary>, BLOCKED <why>, or FAILED <why>.
   A skill's own verdict goes after it, such as DONE ISSUES: 3 proven, or FAILED FAIL: the button never renders.
 - Your final message is that verdict line.
+  When your brief had you act on a PR, add one line after it: PR <full URL>, head <SHA>, checks and reviews <state>.
+  The result file still ends with the verdict.
 ```

@@ -34,7 +34,9 @@ When you leave in the middle of a task, tell its lead, such as "afk", "I'm away"
 The lead keeps running the playbook it is in, and records your words as an away grant in the task's `decisions/away.md`.
 Under that grant it answers its own question decisions with the option it recommended, and marks each answer as taken under the grant.
 Design and spec gates, merges, and anything destructive still wait for you.
-On T3 the lead also arms a heartbeat, a scheduled wake that keeps it checking on its workers while you are gone.
+On T3 the lead can also check in on a schedule while you are gone, which T3 allows only when you ask for one.
+Say so as you leave, such as "afk, check in every hour".
+Without it, the lead still wakes when a worker finishes, a check on its PR fails, the required checks pass, or someone else comments or reviews.
 
 When you write again, the lead's reply opens with every decision it took while you were away, and the grant ends.
 Overrule any of them in your reply.
