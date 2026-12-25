@@ -157,7 +157,8 @@ Follow this after your context was compacted or rebuilt, when your launch block 
 3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
    A step that names no artifact leaves none missing, so `status` alone cannot show it.
    When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
-4. Run `status` again, then arm each heartbeat and PR watch that the handoff names and the task still needs, except a heartbeat it shows as armed.
+4. Run `status` again, then arm each heartbeat and PR watch that the handoff names and the task still needs, except a heartbeat whose ID it shows and your runtime still lists.
+   `status` only reads the ID file, which can outlive its schedule.
 
 ### Finish
 
