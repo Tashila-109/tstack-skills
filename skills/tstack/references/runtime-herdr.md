@@ -6,6 +6,7 @@ This file owns the calls.
 The calls were measured on Herdr 0.9.3, 2026-10-05, and `herdr agent list` reporting `cwd` on 0.9.5, 2026-10-30.
 Confirming that a stopped worker ended, by its pane leaving `herdr pane list`, follows Herdr's documented commands and has not run live.
 [Sending a prompt](#sending-a-prompt), [hold](#hold), [Worktrees in use](#worktrees-in-use), [Telling the human](#telling-the-human), [When get and read are unclear](#when-get-and-read-are-unclear) and the lead names follow Herdr 0.9.5 help and docs (2026-11-27); not yet measured live.
+The `<id>-w<n>` fallback for long worker names follows from the same documented 32-character limit, and has not run live either.
 
 `tstack.mjs` means `node <tstack skill directory>/scripts/tstack.mjs`.
 The `herdr` control commands this file runs return JSON.
