@@ -11,9 +11,11 @@ When you replace another coordinator, take its program over before anything else
 - Write your own thread ID or agent name to `<home>/tasks/<id>/coordinator.txt` for each running task.
 - Then run `tstack.mjs status <id>` for each of those tasks, and put each open decision it lists to the human, unless the handoff says they already have it.
 - Send each running lead `coordinator <id>: I replaced your coordinator. Send again your last report, decision or handoff that got no answer.`
-- When `<home>/autopilot-<name>-heartbeat.txt` or the handoff shows the human agreed to a check-in, arm your own with the same interval.
-  Read the interval from the handoff, or else from the schedule that file's ID names, and ask the human when neither has it.
-  Then delete the schedule that file still records, because it wakes the old session, and write your own ID there.
+- When `<home>/autopilot-<name>-heartbeat.txt` or the handoff shows the human agreed to a check-in, replace it in this order, so an interruption loses neither the check-in nor the old schedule's ID:
+  1. Make sure the newest handoff that names this program gives the interval and the human's yes, and write that handoff when there is none.
+     Read the interval from the schedule that file's ID names, and ask the human when that schedule is gone too.
+  2. Delete that schedule, because it wakes the old session, then the file.
+  3. Arm your own with the same interval.
 
 The queue is a table with a `Task` column and a `State` column, because `status` reads each item's state from it.
 Answer a status question as the router's [Status](../SKILL.md#status) says, from `tstack.mjs status` with no ID.

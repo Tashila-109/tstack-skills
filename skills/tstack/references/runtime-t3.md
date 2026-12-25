@@ -329,8 +329,8 @@ Without a yes, the wakes are your workers' completions, your leads' reports, the
 
 On a yes, call `schedule_task` with `schedule: { "type": "interval", "everyMs": <ms, at least 60000> }`, a `title` that names the task or program, and the prompt below.
 Each run posts that prompt into your own thread, after a busy turn ends.
-Tell the human when the next run is.
-Write the `scheduledTaskId` it returns to `<home>/tasks/<id>/heartbeat.txt`, or to `<home>/autopilot-<name>-heartbeat.txt` for a program.
+At once, write the `scheduledTaskId` it returns to `<home>/tasks/<id>/heartbeat.txt`, or to `<home>/autopilot-<name>-heartbeat.txt` for a program.
+Then tell the human when the next run is.
 
 A lead's prompt, with every `<...>` filled in:
 
