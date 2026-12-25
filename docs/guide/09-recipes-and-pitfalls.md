@@ -82,6 +82,16 @@ $tstack update the review skill so it flags missing migrations, and eval the cha
 Asking for the eval up front keeps the edit honest.
 A fix written from one bad session tends to overfit that session.
 
+Prune the agent-facing docs, rules and skills a repo has collected:
+
+```text
+$tstack use no-prose on AGENTS.md and docs/architecture.
+```
+
+Rules a check can enforce become code, types, lints or tests.
+Safety and policy rules stay until a check enforces them, and the rest of the prose has to win a blinded comparison to stay.
+Use `correct` when you start from a mistake, and `no-prose` when you start from the docs.
+
 Ask which skill fits, without starting work:
 
 ```text

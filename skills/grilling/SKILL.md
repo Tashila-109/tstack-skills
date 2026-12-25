@@ -48,14 +48,13 @@ Recommended: <your answer and the reason>
 Facts are your job.
 When a question needs a fact from the code, the files, or a tool, find it yourself or through a helper your role allows under [dispatch](../tstack/references/dispatch.md).
 Ask the human only for what you cannot look up.
-A lookup still running blocks only the questions downstream of it, so ask the rest of the frontier now.
 
 Decisions are the human's.
 Put each one to them and wait for the answer.
 
 ## Done
 
-The grill is done when the frontier is empty: every branch visited and nothing silently assumed.
+The grill is done when the frontier is empty: every branch visited, every fact looked up, and nothing silently assumed.
 Act on the result only after the human confirms you share one understanding.
 
 ## In a tstack task
