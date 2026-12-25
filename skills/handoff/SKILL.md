@@ -104,8 +104,10 @@ The phase-boundary tree above does not apply to it.
    - anything else only this session knows: dead ends, and the skills the next coordinator should load.
 
    Redact secrets and personal data as [Write the file](#write-the-file) says.
-4. Tell the human the path, and to start a new thread in the primary checkout with the tstack skill and the same program.
+4. Tell the human the path, and to start a new thread in the primary checkout, in this session's permission mode, with the tstack skill and the same program.
    Then stop working in this session.
-   When a lead's message still arrives here, do not act on it: the new coordinator asks each lead to send it again.
+   When a lead's message still arrives here, do not act on it.
+   Once `<home>/tasks/<id>/coordinator.txt` names another coordinator, answer `coordinator <id>: I was replaced. Send that again to the address in coordinator.txt.`
+   Until then leave it, because the new coordinator asks each lead to send it again when it starts.
 
 A new coordinator reads the newest `<home>/handoff/coordinator-*.md` first, as the tstack skill's [coordinator reference](../tstack/references/coordinator.md) says.

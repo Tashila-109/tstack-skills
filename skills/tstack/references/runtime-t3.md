@@ -83,7 +83,9 @@ Never delete it yourself.
 Your address in `lead.txt` is your `currentThreadId`.
 When a wake finds another thread there, that lead owns the task now: end your turn and change nothing.
 
-To stop an earlier lead's wakes when you take its task over, take its thread ID from `lead.txt`, then:
+To stop an earlier lead's wakes when you take its task over, take its thread ID from `lead.txt`.
+When it is not there, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
+Then:
 
 1. Read it with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
    When it still runs, tell the human and stop.
@@ -292,6 +294,8 @@ It marks the thread and wakes nothing, so never use it for a worker, a dev serve
 
 Start with Full access and outside Plan mode, so your leads launch with it and their worktrees run the project action that runs on worktree create.
 A supervised coordinator can launch leads too, but its leads ask the human for each approval, and with a per-project install it launches them as [Facts to rely on](#facts-to-rely-on) says.
+A coordinator that replaces another runs in the same mode as the leads it takes over, because T3 refuses their reports to a thread with broader modes than theirs.
+When yours is broader, change nothing, and ask the human for a thread in the leads' mode.
 Pin your own thread with `t3_thread_organize` and `{ "action": "pin" }`, so T3 never auto-settles it.
 
 ### Talking to a lead

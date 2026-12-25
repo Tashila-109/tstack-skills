@@ -140,18 +140,19 @@ Follow this after your context was compacted or rebuilt, when your launch block 
 1. Run `tstack.mjs status <id>`, and read this file's [Rules](#rules) and [Lead](#lead), your runtime reference and dispatch.md again.
 2. Only a session the human started to replace the task's lead takes it over first.
    You skip this step when you are the lead `status` names, or when you have a launch block.
-   - When `status` names a coordinator, tell the human to ask it to relaunch its lead, and stop.
+   - When `status` names a coordinator, or an unfinished row of an `<home>/autopilot-<name>.md` queue names the task, tell the human to ask the coordinator to relaunch its lead, and stop.
      When the human says that program is over, delete `<home>/tasks/<id>/coordinator.txt` and go on.
    - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
      Ask the human to confirm that the earlier session is finished with this task, and stop its wakes as your runtime reference says.
+     A worker it left running still writes to the checkout, so wait until each brief `status` lists with no verdict has one, or until the human confirms its worker was stopped.
    - A ship task goes on in its own worktree, which `lead:` names.
      When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file.
      When `lead:` names no worktree, find it with `git worktree list`, and ask the human when more than one could be it.
    - Then record yourself in `lead.txt`, as [Lead](#lead) step 1 says.
 3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
    A step that names no artifact leaves none missing, so `status` alone cannot show it.
-   Run `tstack.mjs check <id> --through <n>` on the last step the trail calls done.
-4. Arm again each heartbeat and PR watch the handoff names that the task still needs.
+   When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
+4. Arm again each heartbeat and PR watch the handoff names that the task still needs, except a heartbeat `status` already shows.
 
 ### Finish
 

@@ -67,7 +67,8 @@ The human starts you in a Herdr pane and talks to you there.
 Intake moves a ship task started in the primary checkout into its own worktree and tab with launch-lead.
 Your address in `lead.txt` is your agent name.
 When you have none, take the next free `<id>-lead` name with `herdr agent rename "$HERDR_PANE_ID" <name>`.
-When you take a task over, close the earlier lead's tab once the human confirms it is finished, which also ends its background waits.
+When you take a task over, close the earlier lead's pane with `herdr pane close <pane>` once the human confirms it is finished, which also ends its background waits.
+Close only that pane, because its tab may hold yours or a worker's.
 
 ### launch-lead
 
