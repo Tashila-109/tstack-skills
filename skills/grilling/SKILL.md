@@ -54,7 +54,7 @@ Put each one to them and wait for the answer.
 
 ## Done
 
-The grill is done when the frontier is empty: every branch visited, every fact looked up, and nothing silently assumed.
+The grill is done when the frontier is empty: every branch visited, every fact looked up or given by the human, and nothing silently assumed.
 Act on the result only after the human confirms you share one understanding.
 
 ## In a tstack task
