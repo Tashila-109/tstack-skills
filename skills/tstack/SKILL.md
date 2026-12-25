@@ -145,18 +145,19 @@ Follow this after your context was compacted or rebuilt, when your launch block 
    - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
      Ask the human to confirm that the earlier session is finished with this task.
    - Record yourself in `lead.txt` as [Lead](#lead) step 1 says, so a wake there finds that the task is yours.
-     Keep its `worktree:` line, and add `taking over from: <the earlier lead's address, or unknown>`.
-   - Stop the earlier session's wakes as your runtime reference says.
+     Keep its `worktree:` line and any `taking over from:` line, and when there is none, add `taking over from: <the earlier lead's address, or unknown>`.
+   - Write the wakes you are about to stop to the next `evidence/handoff-N.md`, as the **handoff** skill's [In a tstack task](../handoff/SKILL.md#in-a-tstack-task) says, with a pointer to the handoff before it.
+     Then stop them as your runtime reference says.
    - A worker it left running still writes to the checkout.
      Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
      Then delete the `taking over from:` line.
    - A ship task goes on in its own worktree, which `lead:` names.
      When it names none, find it with `git worktree list`, and ask the human when more than one could be it.
-     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file and naming the wakes you stopped.
+     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says.
 3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
    A step that names no artifact leaves none missing, so `status` alone cannot show it.
    When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
-4. Run `status` again, then arm each heartbeat and PR watch that the handoff names or you stopped and the task still needs, except a heartbeat it shows as armed.
+4. Run `status` again, then arm each heartbeat and PR watch that the handoff names and the task still needs, except a heartbeat it shows as armed.
 
 ### Finish
 
