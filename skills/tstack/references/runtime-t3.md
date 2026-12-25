@@ -80,6 +80,8 @@ A thread opened in New worktree mode already runs in its own worktree, on a bran
 The worktree belongs to T3.
 Never delete it yourself.
 
+Write your `currentThreadId` to `<home>/tasks/<id>/lead.txt` once the brief exists, and again when you take the task over from another lead, so another task's lead can notify you.
+
 ### launch-lead
 
 A coordinator uses this to start each lead, and a lead uses it to hand off its task to a fresh thread.
@@ -125,7 +127,7 @@ When intake finds you in the primary checkout, move this thread instead of start
 
 ### report and decide (a coordinator's lead)
 
-Send with `t3_thread_send`: `{ "threadId": "<coordinator from the launch block>", "message": "...", "mode": "queue", "clientRequestId": "<id>-lead-<n>" }`.
+Send with `t3_thread_send`: `{ "threadId": "<the coordinator's thread, as dispatch's report verb says>", "message": "...", "mode": "queue", "clientRequestId": "<id>-lead-<n>" }`.
 Start the message with `report <id>:`, `decision <id>:` or `handoff <id>:`.
 For a decision, end your turn after sending, and wait for the coordinator's answer.
 

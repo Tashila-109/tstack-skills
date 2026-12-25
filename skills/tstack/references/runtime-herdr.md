@@ -88,7 +88,7 @@ A lead uses this to move a ship task out of the primary checkout, a coordinator 
 
 ### report and decide (a coordinator's lead)
 
-Send to the coordinator named in your launch block, as [Sending a prompt](#sending-a-prompt) says.
+Send to the coordinator that dispatch's report verb names, as [Sending a prompt](#sending-a-prompt) says.
 Start the message with `report <id>:`, `decision <id>:`, `handoff <id>:` or `held <id>:`, and for a decision end your turn after sending.
 On `hold <id>:` from the coordinator, stop your workers as [collect](#collect) says, then send `held <id>:` naming each worker and whether its pane has left `herdr pane list`.
 
@@ -159,6 +159,7 @@ A refusal means stop and look, never force.
 
 At the start of a session, name yourself so leads can reach you:
 `herdr agent rename "$HERDR_PANE_ID" coordinator-<project>`, where `<project>` is the primary checkout's directory name, lowercased, with other characters turned into `-` and cut to fit.
+When an earlier coordinator still holds that name, take the next free one, such as `coordinator-<project>-2`.
 
 ### Talking to a lead
 

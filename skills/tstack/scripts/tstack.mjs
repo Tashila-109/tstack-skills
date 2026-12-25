@@ -849,6 +849,14 @@ function markdownUnder(dir) {
 }
 
 const firstLine = (text) => text.trim().split("\n", 1)[0];
+const oneLine = (text) => text.trim().split(/\s*\n\s*/).join(", ");
+
+// The path of the newest evidence/handoff-N.md, by number, so handoff-10 follows handoff-9.
+function newestHandoff(taskDir) {
+	const evidence = join(taskDir, "evidence");
+	const numbers = mdFiles(evidence).flatMap((name) => name.match(/^handoff-(\d+)\.md$/)?.[1] ?? []).map(Number);
+	return numbers.length ? join(evidence, `handoff-${Math.max(...numbers)}.md`) : undefined;
+}
 
 // Each autopilot queue under home, with the state of every row in its table that has a State column.
 function programs(home) {
@@ -902,6 +910,10 @@ function taskFacts(home, queues, id, sized) {
 			.map(({ name, verdict }) => `results/${name} ends ${verdict}`),
 		running: unfinishedBriefs(taskDir).map((name) => `briefs/${name}`),
 		heartbeat: firstLine(text("heartbeat.txt")),
+		brief: join(taskDir, "brief.md"),
+		handoff: newestHandoff(taskDir),
+		lead: oneLine(text("lead.txt")),
+		coordinator: oneLine(text("coordinator.txt")),
 		size: sized ? humanSize(diskSize(taskDir)) : undefined,
 	};
 }
@@ -942,6 +954,10 @@ export function status(home, id, sized = false) {
 			`goal: ${f.task.goal}`,
 			`finish: ${f.task.finish}`,
 			...(f.size ? [`size: ${f.size}`] : []),
+			`brief: ${f.brief}`,
+			`handoff: ${f.handoff ?? "none"}`,
+			`lead: ${f.lead || "not recorded"}`,
+			...(f.coordinator ? [`coordinator: ${f.coordinator}`] : []),
 			...f.steps.map((s) => `step ${s.n} ${!s.artifacts.length ? "names no artifact" : s.missing.length ? `missing ${s.missing.join(", ")}` : "done"}: ${s.text}`),
 			`reached: ${f.reached ? `step ${f.reached} of ${f.steps.length}` : "no step"}`,
 			`report: ${f.report ? "written" : "not written"}`,

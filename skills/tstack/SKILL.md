@@ -78,6 +78,7 @@ These hold for every role, whatever a playbook says.
    If established evidence already answers a question, answer it instead of starting a task.
    A question about where the project's work stands, such as "where did we leave off?", is one of those.
    Run `tstack.mjs status` with no ID and answer as [Status](#status) says, before you start anything.
+   A request to go on with a task that already has a folder under `<home>/tasks/` keeps that task: skip the rest of this list, write no new brief, and follow [Resuming a task](#resuming-a-task).
    A question about tstack itself, such as which skill or playbook fits, goes to the **tstack-help** skill.
 4. Pick the playbook from [Playbooks](#playbooks).
    Take the first row that fits.
@@ -105,7 +106,9 @@ These hold for every role, whatever a playbook says.
 
 1. Read your brief, then your playbook file, in full.
    A lead that a coordinator launched skipped Intake, so when it writes seats to its task's `models.md`, it runs Intake step 7's `preflight` and `check-seats` with `--task <id>` before it goes on.
-2. Open a todo list whose first items are the brief's steps, copied word for word, before any task-specific item.
+2. Open a todo list.
+   Its first item stays open for the whole task: `After a compaction or a rebuilt context, follow the router's Resuming a task: <path to this file>, task <id>`.
+   Then come the brief's steps, copied word for word, before any task-specific item.
    A step you choose not to do stays on the list as `skip: <reason>`.
    An artifact it names still gets written, holding that skip line.
 3. Run the playbook.
@@ -126,6 +129,20 @@ The report opens with who the work is for and what changes for them, then what t
 It names each principle you applied and the decision it changed, citing only principles whose `SKILL.md` you read during this task.
 Above its last two headings, one `Visual:` line names the page you show the human at Finish, or says why there is none, as [references/visuals.md](references/visuals.md) says.
 It ends with `## Remember`, short lessons a later task in this project should know, and `## Follow-ups`, one list item per out-of-scope fix you propose, or a line saying there are none.
+
+### Resuming a task
+
+A lead resumes a task when its own context was compacted, when the runtime rebuilt it from a summary, when it picks up from another lead's handoff, or when the human asks a new session to go on with the task.
+A summary drops rules and decisions first, so read them from disk before you act:
+
+1. Run `tstack.mjs status <id>`, and read the brief and the newest handoff it names, then the playbook the brief names.
+   Read this file's [Rules](#rules) and [Lead](#lead) again too, and the runtime reference and dispatch.md before your next call they own.
+2. When the human started this session and you have no launch block, first make sure you are the task's only lead.
+   Check the lead that `lead:` names through the runtime, and when none is recorded or you cannot check it, ask the human whether the earlier session still works on the task.
+   If it does, stop.
+   If you are not in a ship task's worktree, which `git worktree list` shows, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, and point it at the task folder when there is no handoff file.
+3. Check the branch, its head and any PR against what the handoff or summary says, and trust what you find over what it says.
+4. Go on from the first step whose artifact `status` shows missing, as the [session-pickup](playbooks/session-pickup.md) playbook says.
 
 ### Finish
 

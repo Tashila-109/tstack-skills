@@ -1256,6 +1256,9 @@ test("status <id> shows one task's steps and lists every item", () => {
 		"task one",
 		"goal: make it work",
 		"finish: tests pass",
+		`brief: ${join(task, "brief.md")}`,
+		"handoff: none",
+		"lead: not recorded",
 		"step 1 done: Ground the change.",
 		"step 2 missing evidence/design.md: Design it.",
 		"step 3 names no artifact: Ship it.",
@@ -1278,6 +1281,14 @@ test("status <id> shows one task's steps and lists every item", () => {
 	assert.match(status(home, "one"), /^held: none\nhold requested, not yet acknowledged: 1\n  autopilot-q\.md says hold requested: stopped by the human, 2026-11-27$/m, "a hold the lead has not acknowledged shows apart from a held one");
 	assert.match(status(home), /^  hold requested: autopilot-q\.md says hold requested: stopped by the human, 2026-11-27$/m);
 	assert.doesNotMatch(status(home), /^  held: /m);
+	for (const name of ["handoff-2.md", "handoff-10.md", "handoff-notes.md"]) writeFileSync(join(task, "evidence", name), "next: step 2\n");
+	writeFileSync(join(task, "lead.txt"), "one-lead-2\ntab: w1:t2\n");
+	writeFileSync(join(task, "coordinator.txt"), "coordinator-app\n");
+	assert.match(
+		status(home, "one"),
+		/^handoff: \S*evidence\/handoff-10\.md\nlead: one-lead-2, tab: w1:t2\ncoordinator: coordinator-app\nstep 1 /m,
+		"a fresh lead starts from the highest-numbered handoff, and a lead under a coordinator sees where to report",
+	);
 	assert.throws(() => status(home, "missing"), /no task missing at/);
 	assert.throws(() => status(home, "../one"), /task id must match/);
 	assert.throws(() => main(["status", "a", "b"]), /status takes at most one task id/);
