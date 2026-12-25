@@ -3,17 +3,23 @@
 Invoked at the end of every other playbook.
 
 **In tstack.** The lead runs this in its task worktree, on its task branch, and merges only at the router's Finish, on the human's word.
-Every delivery mode runs the cleanup in **PRs** below: the router's before-commit cleanup, `/no-comments`, `/technical-writing` and `/unslop` on the commit bodies.
-`/no-comments` runs Comment Sicko as a worker, with its result at `results/comment-sicko.md`.
-Record the cleanup in `evidence/closing-pass.md`, one line per changed file with its verdict and any fix.
-Then run the **Cross-model review** below.
-The calling step names both artifacts.
+
+1. **Close the branch.** Every delivery mode runs the cleanup in **PRs** below: the router's before-commit cleanup, `/no-comments`, `/technical-writing` and `/unslop` on the commit bodies.
+   `/no-comments` runs Comment Sicko as a worker, with its result at `results/comment-sicko.md`.
+   Record the cleanup in `evidence/closing-pass.md`, one line per changed file with its verdict and any fix.
+   Then run the **Cross-model review** below.
+   `tstack.mjs check` requires these artifacts of every open task that opens a PR of its own, whichever playbook called this one.
+   It then wants Comment Sicko's result, or its latest retry such as `results/comment-sicko-2.md`, to end `DONE`, and refuses a bare `skip:` line in the other two.
+   Artifact: `results/comment-sicko.md`, `evidence/closing-pass.md`, `evidence/reviews/final.md`
+
 - `local-only` delivery stops after **Commits**, the cleanup and the review: no PR, and no push unless the brief's `Push:` line says `stage`. The clean branch is the deliverable, and the lead merges it at the router's Finish, on the human's word.
 - `pr` delivery pushes the task branch, after asking the human when the brief's `Push:` line says `word`, opens the PR ready against the default branch, or against the parent branch in an autopilot stack, then babysits it in `drive` mode to merge-ready, as [Babysit](babysit.md) says, and writes `evidence/babysit.md`, which `check` requires. Go on to the router's Finish, with the PR's full URL and its head SHA, only once the PR is merge-ready: ending a turn to wait for watch-pr is not done.
 
 **Cross-model review.** One reviewer from another model family reads the final diff before the branch leaves the worktree.
 - Rebase per **Commits** and commit everything.
-  Then fetch and merge the base branch in with `git merge origin/<base>`, so the review and the proof see the tree that lands.
+  Then resolve the base's commit once: run `git fetch --all`, then `remote=$(git config branch.<base>.remote || echo origin); git rev-parse --verify --quiet "refs/remotes/$remote/<base>" || git rev-parse --verify "refs/heads/<base>"`.
+  It prints the base on the remote its local branch tracks, or on `origin`, and falls back to the local branch in a project with no remote.
+  Merge that commit in with `git merge <base SHA>`, so the review and the proof see the tree that lands.
   The base is the default branch, or the parent branch in an autopilot stack, and it comes in by merge, never by rebase, as **Size and stacks** says.
   When the merge changed the tree, run the proof again on the merged head, because `check --head` compares trees.
   Record the base and head SHAs.
@@ -23,6 +29,7 @@ The calling step names both artifacts.
   It prints the first `review` seat outside your model's family, so a Claude lead gets a GPT reviewer and a GPT lead gets a Claude reviewer.
 - Write the brief to `briefs/review-final.md`: the checkout, the base and head SHAs with the `git diff <base>...<head>` command, the task's goal and finish as the spec, `AGENTS.md` and what it points at as the standards, and the line `Read <two-axis-review directory>/REVIEWER.md and review both axes.`, with the directory as an absolute path.
 - Delegate one read-only worker on that seat, named `review-final`, with its result at `results/review-final.md`, as [dispatch](../references/dispatch.md) says.
+  A later round or a rerun names its brief, worker and result as [two-axis-review's step 4](../../two-axis-review/SKILL.md#4-brief-and-delegate-both-reviewers) says, such as `review-final-r2`.
 - Decide each finding as [two-axis-review's step 7](../../two-axis-review/SKILL.md#7-act-on-the-findings) says, with this one reviewer in place of the two axes.
   A repair makes a new head, and the new head gets a fresh review.
 - Write `evidence/reviews/final.md`, opening with the reviewed head and round as [two-axis-review's step 6](../../two-axis-review/SKILL.md#6-aggregate) says, then the reviewer's seat and result path, its report, and your decision on each finding.

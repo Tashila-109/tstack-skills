@@ -56,7 +56,10 @@ The reviewer brings the smell baseline from [REVIEWER.md](REVIEWER.md) itself.
 
 Write one brief per axis under the task home, at `tasks/<id>/briefs/review-<label>-standards.md` and `tasks/<id>/briefs/review-<label>-spec.md`, so `tstack.mjs check` holds the task until each has a result.
 `<label>` names the deliverable under review, such as `01` for a ticket, `design`, or `final` for the branch.
-Every round on that deliverable reuses its label, so each round's briefs and aggregate replace the last round's, and `<label>.md` always covers the last reviewed head.
+Every round on that deliverable reuses its label, so its aggregate `<label>.md` always covers the last reviewed head.
+From round 2 on, each brief, worker and result adds its round, such as `review-<label>-spec-r2`, so a new round never passes on an old round's result.
+A rerun within a round adds a letter too, such as `review-<label>-spec-r2b`, or `-r1b` in round 1, and the failed attempt keeps its files.
+`tstack.mjs check` counts only each axis's latest attempt in the round, so cite that one and see that it ends `DONE`.
 Each brief carries:
 
 - the axis and the scope;
@@ -67,7 +70,7 @@ Each brief carries:
 
 Resolve the seats with `tstack.mjs seat review --runtime <runtime> --task <id>`.
 The first seat reviews standards and the second reviews spec.
-Delegate both at once, as [dispatch](../tstack/references/dispatch.md) says, named `review-<label>-standards` and `review-<label>-spec`, with result files at `tasks/<id>/results/review-<label>-<axis>.md`.
+Delegate both at once, as [dispatch](../tstack/references/dispatch.md) says, each worker named as its brief is, round and rerun suffix included, with its result at `tasks/<id>/results/<that name>.md`.
 The `review` seats should run models from different families, so each axis also gets an independent model.
 For a `doc` scope, prefer review seats whose model did not write the document, and say in the aggregate which seats you used.
 Each round after the first lists the previous round's accepted findings in both briefs, so the reviewers confirm each fix, including a fix the lead wrote.
@@ -84,7 +87,7 @@ Freeze again and rerun both axes.
 Write `tasks/<id>/evidence/reviews/<label>.md` with:
 
 - a first line naming the reviewed head and the round, such as `Head 1a2b3c4, round 2`;
-- the scope, base, and each reviewer's name, seat and result path;
+- the scope, base, and each reviewer's name, seat and result path, as `results/<name>.md`, which `tstack.mjs check` requires to end `DONE` for this round on both axes, or from the one reviewer of [Opening a PR](../tstack/playbooks/opening-a-pr.md)'s `final` review;
 - `## Standards` and `## Spec`, each report verbatim or lightly cleaned;
 - one closing line with each axis's verdict, its finding counts by severity, and the worst finding within that axis.
 

@@ -84,6 +84,7 @@ These hold for every role, whatever a playbook says.
    A Coordinator's program row makes you its coordinator: follow [references/coordinator.md](references/coordinator.md) instead of the rest of this list.
 5. Derive a checkable finish if the human gave none, such as a command that passes, an output that matches, or an artifact that exists.
 6. Choose delivery: `pr` when the human asked for a PR or the playbook is `modernize` or `takeover`, which deliver through a PR, and `local-only` otherwise.
+   A `babysit` or `shipping` task works on PRs that already exist, so leave `--delivery` out: `brief` records `pr`, and `preflight` checks `gh`.
 7. Pick a short task ID and run `tstack.mjs brief <id> --playbook <name> --goal "..." --finish "..." [--kind scout] [--delivery pr]`.
    Add `--design <link or path>` when the request names a design the change must match, such as a Figma link or a design file.
    Add `--acceptance` and `--push` when the request, or the `evidence/frame.md` of the plan this task builds, answers them, and `--merge` too when the delivery is `pr`, as [Multi-phase plan](playbooks/multi-phase-plan.md) step 1 asks.
@@ -131,7 +132,8 @@ It ends with `## Remember`, short lessons a later task in this project should kn
    Show the proof as [references/proof.md](references/proof.md#show-it) says.
    For `pr` delivery, give the PR's full URL, or say that the task closed before it opened one.
    A lead that a coordinator launched reports done to it with the head SHA of its task branch, or reports its task closed, and stops here.
-2. A scout, or a task closed by a granted `decisions/close.md`, has nothing to merge, so skip to step 4.
+2. A scout, a task closed by a granted `close` decision, or a `babysit` task has nothing of its own to merge, so skip to step 4.
+   A `shipping` task lands its run as [Shipping's Landing](playbooks/shipping.md#landing) says instead of step 3, on the human's word, then goes to step 4.
    Otherwise ask whether to merge, unless a grant in `<home>/grants.md` covers this merge.
    To use a grant, check each of its conditions on the head, and quote the grant when you tell the human what merged.
    Never merge without the human's word or a grant.

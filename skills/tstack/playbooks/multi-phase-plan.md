@@ -48,7 +48,7 @@ Run this in the planning task's own thread when the human changes a design or sp
   Save the probe and its result table under `evidence/probes/`.
 - Delegate the edit, scoped to the changed sections, then review it with **two-axis-review**, labelled `amend-<n>`.
   Run the checker again when the spec changed.
-- Open the next gate for each changed document, as [decisions](../references/decisions.md) names it, such as `design-2` or `spec-3`.
+- Open the next gate for each changed document, and each gate after it, as [decisions](../references/decisions.md#open-a-decision-lead) says, such as `design-2` and then `spec-3`.
 - After the grant, notify the building lead once, with the granted decision paths, each document's commit or hash, and what changes in each phase.
 
 ## Spec skeleton

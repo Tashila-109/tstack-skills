@@ -68,7 +68,7 @@ When a seat fails to launch, because the provider is down, logged out, or lacks 
 - a panel continues with the seats that launched, and the result names each dropout.
 
 Never run a seat on a different model than the one configured without the human's word.
-Never run a seat above `xhigh`. A seat's effort changes only through its models file line, never by hand.
+Never run a seat above `xhigh`, which `tstack.mjs seat` refuses on T3 and Herdr. A seat's effort changes only through its models file line, never by hand.
 Fable runs outside a panel only when the human named it for this task, or after two runs of the same brief on the configured seat failed its check. Say which. Difficulty alone never qualifies.
 A seat that `--cross` picks from a panel role, such as `review`, still counts as that panel.
 A second opinion runs the same brief on another vendor's model.
@@ -154,6 +154,8 @@ A second opinion is the same brief on another vendor's model, and agreement is h
 
 `tstack.mjs check` refuses a task while a brief under `briefs/` has no result with a verdict line.
 It also refuses a delegating step, `evidence/dispatch.md` or `evidence/fix.md`, until at least one result it cites ends `DONE`.
+For `evidence/fix.md` and a rework, that result belongs to a worker whose brief, cited beside it, lists **tdd** in its SKILLS field.
+The verdict is read only from a result's last line.
 A worker you cancel, or a brief you never sent, still gets a result: `FAILED <why it never finished>`.
 
 Give new work to a fresh worker with consolidated scope: the original brief, every later direction, and the previous result.
