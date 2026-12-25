@@ -1684,7 +1684,7 @@ test("M7: the newest close decision decides whether a task is closed", () => {
 
 test("M8: Opening a PR's base command resolves with and without a remote", () => {
 	const text = readFileSync(join(HERE, "../playbooks/opening-a-pr.md"), "utf8");
-	const command = text.match(/`([^`]*git rev-parse --verify --quiet[^`]*)`/)?.[1];
+	const command = text.match(/`(base='<base>';[^`]*)`/)?.[1];
 	assert.ok(command, "the playbook gives one command for the base");
 	assert.doesNotMatch(text, /git merge origin\//, "the merge uses the resolved commit");
 	const { dir } = scratch();
@@ -1692,18 +1692,27 @@ test("M8: Opening a PR's base command resolves with and without a remote", () =>
 	git("commit", "-q", "--allow-empty", "-m", "one");
 	const base = (branch = "main", cwd = dir) => execFileSync("sh", ["-c", command.replaceAll("<base>", branch)], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 	const one = git("rev-parse", "HEAD");
+	const remote = (name) => {
+		execFileSync("git", ["clone", "-q", "--bare", dir, join(dir, `${name}.git`)], { stdio: "ignore" });
+		git("remote", "add", name, join(dir, `${name}.git`));
+	};
 	assert.equal(base(), one, "a local-only project has no origin");
-	git("update-ref", "refs/remotes/origin/main", one);
+	remote("origin");
 	git("commit", "-q", "--allow-empty", "-m", "unpushed");
 	assert.equal(base(), one, "a project with a remote uses the remote's branch");
 	const two = git("rev-parse", "HEAD");
-	git("update-ref", "refs/remotes/fork/main", two);
+	remote("fork");
 	git("config", "branch.main.remote", "fork");
 	assert.equal(base(), two, "a base that tracks another remote uses that remote's branch");
 	git("branch", "parent", two);
 	git("config", "branch.parent.remote", "origin");
 	git("config", "branch.parent.merge", "refs/heads/main");
 	assert.equal(base("parent"), two, "an unpushed stack parent cut from origin/main is not main");
+	git("update-ref", "refs/remotes/origin/parent", one);
+	assert.equal(base("parent"), two, "a branch deleted on the remote is not read from its old tracking ref");
+	git("config", "branch.parent.remote", ".");
+	git("update-ref", "refs/heads/parent", one);
+	assert.equal(base("parent"), one, "a base that tracks a local branch is the local base");
 	const clone = join(dir, "single");
 	git("branch", "stack", one);
 	git("clone", "-q", "--single-branch", "--branch", "main", `file://${dir}`, clone);
