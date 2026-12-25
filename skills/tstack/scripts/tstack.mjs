@@ -70,7 +70,7 @@ const REUSED = /`git diff --quiet ([0-9a-f]{7,40}) \S+ -- ([^`]+)`/g;
 // The page template opens its body with this comment, so a page that still holds it was never finished.
 const TEMPLATE = "<!-- TEMPLATE";
 // A gate or a phase list shown with another tool names that tool's file instead of holding a page.
-const SHOWN_AS = /^\s*skip:\s*shown as\s+`?(evidence\/pages\/[^`\n]*[^`\s])/i;
+const SHOWN_AS = /^\s*skip:\s*shown as\s+`?(evidence\/pages\/[^`\n]*?[^`\s,])(?=`|,|\s*\n|\s*$)/i;
 const PAGE = /^evidence\/pages\/([a-z0-9][a-z0-9-]*)\.html$/;
 const LIST_ITEM = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.*\S)\s*$/;
 const ACCEPTANCE = {
@@ -314,11 +314,12 @@ function artifactGap(taskDir, path, text) {
 }
 
 // The human reads a gate's page to answer the gate, so it names the version the latest decision asks about.
+// A visual from another tool may be an image, so the line that points to it names the version instead.
 function pageGap(taskDir, path, text) {
 	const other = text.match(SHOWN_AS)?.[1];
-	if (other) return finishedVisual(taskDir, other) ? undefined : `, which says it was shown as ${other}, and that is not a finished page`;
-	if (WHOLLY_SKIPPED.test(text)) return undefined;
-	if (!/<!doctype html|<html/i.test(text) || text.includes(TEMPLATE)) return ", which is not a finished page or a skip: <reason> line";
+	if (other && !finishedVisual(taskDir, other)) return `, which says it was shown as ${other}, and that is not a finished page`;
+	if (!other && WHOLLY_SKIPPED.test(text)) return undefined;
+	if (!other && (!/<!doctype html|<html/i.test(text) || text.includes(TEMPLATE))) return ", which is not a finished page or a skip: <reason> line";
 	const subject = subjectOf(latestDecision(taskDir, path.match(PAGE)[1])?.text ?? "");
 	const version = (subject?.hash ?? subject?.commit)?.slice(0, 7);
 	return version && !text.includes(version) ? `, which does not name ${version}, the version its latest decision asks about: build the page again` : undefined;

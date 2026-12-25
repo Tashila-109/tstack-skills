@@ -42,7 +42,9 @@ A status question gets the pictures the **ketchup** skill asks for, not a page f
 
 Upload a page to a hosted service only when the human asks, even when the link would be private, because it can hold their code.
 When the human names another visual tool, such as a plan or diagram skill they installed, use it instead of the template, and keep what it writes under `evidence/pages/`.
-For a gate or a phase list, the page's own file then holds `skip: shown as evidence/pages/<file>`, which `check` looks for.
+For a gate or a phase list, the page's own file then holds `skip: shown as evidence/pages/<file>, for <commit or hash>`, naming the version of the document the visual shows.
+`check` looks for both.
+Update the visual before you change that version.
 Show it the way that tool does.
 On T3, put a picture the tool only saves to a file, such as an SVG, into an HTML document first, because T3 shows nothing else.
 When the tool shows its visual only with your final reply, ask for the decision in that same reply.

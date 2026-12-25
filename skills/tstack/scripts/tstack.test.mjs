@@ -2138,5 +2138,12 @@ test("a page a playbook names is finished HTML or a reasoned skip, and a gate's 
 	}
 	page("skip: shown as `evidence/pages/design.svg`\n");
 	writeFileSync(join(task, "evidence", "pages", "design.svg"), "<svg></svg>");
-	assert.match(check(home, "pg", 1), /^ok pg/);
+	for (const stale of ["", `, for ${first}`]) {
+		page(`skip: shown as \`evidence/pages/design.svg\`${stale}\n`);
+		assert.throws(() => check(home, "pg", 1), new RegExp(`design\\.html, which does not name ${second.slice(0, 7)}`), "another tool's visual goes stale too");
+	}
+	for (const path of ["`evidence/pages/design.svg`", "evidence/pages/design.svg"]) {
+		page(`skip: shown as ${path}, for ${second.slice(0, 12)}\n`);
+		assert.match(check(home, "pg", 1), /^ok pg/);
+	}
 });
