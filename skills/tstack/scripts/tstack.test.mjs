@@ -1690,7 +1690,7 @@ test("M8: Opening a PR's base command resolves with and without a remote", () =>
 	const { dir } = scratch();
 	const git = gitIn(dir);
 	git("commit", "-q", "--allow-empty", "-m", "one");
-	const base = (branch = "main") => execFileSync("sh", ["-c", command.replaceAll("<base>", branch)], { cwd: dir, encoding: "utf8" }).trim();
+	const base = (branch = "main", cwd = dir) => execFileSync("sh", ["-c", command.replaceAll("<base>", branch)], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 	const one = git("rev-parse", "HEAD");
 	assert.equal(base(), one, "a local-only project has no origin");
 	git("update-ref", "refs/remotes/origin/main", one);
@@ -1704,6 +1704,12 @@ test("M8: Opening a PR's base command resolves with and without a remote", () =>
 	git("config", "branch.parent.remote", "origin");
 	git("config", "branch.parent.merge", "refs/heads/main");
 	assert.equal(base("parent"), two, "an unpushed stack parent cut from origin/main is not main");
+	const clone = join(dir, "single");
+	git("branch", "stack", one);
+	git("clone", "-q", "--single-branch", "--branch", "main", `file://${dir}`, clone);
+	gitIn(clone)("branch", "stack", one);
+	git("branch", "-f", "stack", two);
+	assert.equal(base("stack", clone), two, "a single-branch clone reads the remote's stack parent, not its stale local one");
 	for (const hostile of ["$(touch${IFS}ran)", "a;touch${IFS}ran", "a`touch${IFS}ran`", 'a"$(touch${IFS}ran)"']) {
 		git("update-ref", `refs/heads/${hostile}`, one);
 		assert.equal(base(hostile), one, hostile);
@@ -2007,6 +2013,10 @@ const pagedPr = (over = {}, checks = whole([{ __typename: "CheckRun", name: "lin
 	state: "OPEN", isDraft: false, baseRefName: "main", mergeable: "MERGEABLE", mergeStateStatus: "CLEAN", reviewDecision: null, headRefOid: "abcdef1234567890", updatedAt: "2026-01-01T00:00:00Z",
 	commits: { nodes: [{ commit: { committedDate: "2026-01-01T00:00:00Z", statusCheckRollup: checks && { contexts: checks } } }] },
 	reviewThreads: whole(), files: whole(), comments: { nodes: [] }, reviews: { nodes: [], pageInfo: { hasPreviousPage: false, startCursor: null } }, ...over,
+});
+
+test("pr-state reports a merged or closed PR without its unread pages", () => {
+	for (const state of ["MERGED", "CLOSED"]) assert.match(prReads(pagedPr({ state, reviewThreads: partial(null) })).said, new RegExp(`^${state}`));
 });
 
 test("pr-state refuses a page GitHub cut short instead of reading it as empty", () => {

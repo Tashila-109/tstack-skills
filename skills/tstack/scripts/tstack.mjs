@@ -1373,6 +1373,8 @@ function readOneHead(read) {
 	let version;
 	for (let cursors = {}; ; ) {
 		const pr = read(cursors);
+		// A merged or closed PR has its verdict already, so a page that cannot be read never hides it.
+		if (pr.state === "MERGED" || pr.state === "CLOSED") return pr;
 		const now = `${pr.headRefOid} ${pr.baseRefName}`;
 		version ??= now;
 		if (now !== version) return undefined;
