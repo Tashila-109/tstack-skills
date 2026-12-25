@@ -39,7 +39,7 @@ Each feature file starts with an H1 title, one paragraph describing the user-vis
 3. `Driving it with <harness>` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and observable result.
 4. `Gotchas` lists traps that can waste or invalidate a verification run.
 
-The `Status:` line records the last run that drove the feature: its result, date and commit, and the sub-features it did not cover. A partial run never records `passed`.
+The `Status:` line records the run that set the feature's result: that result, its date and commit, and the sub-features it did not cover. A later run that finds the same leaves the line as it is. A partial run never records `passed`.
 
 Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof.
 
