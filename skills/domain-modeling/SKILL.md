@@ -25,6 +25,8 @@ Write `CONTEXT.md` when the first term settles and `docs/adr/` when the first AD
 
 - When the human uses a term that conflicts with `CONTEXT.md`, say so at once: "The glossary defines cancellation as X, but you seem to mean Y. Which is it?"
 - When a term is vague or overloaded, propose one precise term: "By account, do you mean the Customer or the User?"
+- When a generic noun, such as action, event, status or type, would mean two things in one context, qualify it with the concept that owns it: Message Action, not Action.
+  Across contexts, leave it bare, because the context already qualifies it.
 - Test relationships with concrete scenarios that probe the edge cases between two concepts.
 - When the human says how something works, check the code; surface any contradiction.
 - When a term settles, update `CONTEXT.md` right then instead of batching.

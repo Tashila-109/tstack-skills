@@ -1,6 +1,6 @@
 ### Figure it out
 
-**You own the workflow, then the run.** For a large or cross-cutting effort, work the human reviews after stepping away, or a request no other playbook fits. The [figure-it-out skill](../../figure-it-out/SKILL.md) owns the method. This playbook makes each phase leave a file.
+**You own the workflow, then the run.** For a large or cross-cutting effort, or a request no other playbook fits. The [figure-it-out skill](../../figure-it-out/SKILL.md) owns the method. This playbook makes each phase leave a file.
 
 1. Run the skill's Phase A and Phase B. Frame the done predicate, the quantified scope and the rigor level, then design the phase list.
    Write the framing and the phase list to `evidence/workflow.md`.

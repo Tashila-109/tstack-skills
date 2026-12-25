@@ -94,6 +94,7 @@ Read the skill before you recommend it, and give one example prompt.
 | Step away from a task that is already running | say "afk" or "I'm away" to its lead, as the router's Autonomy section says |
 | Turn what a task taught into skill edits | [reflect](../reflect/SKILL.md) |
 | Stop agents repeating a mistake in this repo | [correct](../correct/SKILL.md) |
+| Audit agent-facing docs, rules and skills, replace the enforceable ones with checks, and prune the rest by blinded ablation | [no-prose](../no-prose/SKILL.md) |
 | Turn their own working habits into a personal mode skill | [automate-me](../automate-me/SKILL.md) |
 | Write or edit a skill, playbook or brief | [writing-for-agents](../writing-for-agents/SKILL.md) |
 | Pick models for each role | [tstack-setup](../tstack-setup/SKILL.md) |
@@ -111,12 +112,15 @@ The `principle-*` skills are indexed in the router, and the human steers with th
   `swarm` gives each worker its own slice, or races workers, and returns one table.
 - `interrogate` has adversaries on several models try to break the diff, and keeps only findings a run proves.
   `thermo-review` runs two strict reviewers on two model families, one for bugs and security, one for maintainability.
+  A bare "thermonuclear review" means `thermo-review`; run `thermo-nuclear-review` or `thermo-nuclear-code-quality-review` alone only when the human names that one axis.
   `blast-radius` looks for breakage outside the diff and proves the one fact that makes the change safe.
 - `recall` rebuilds the human's own context on a topic from recent sessions and the shared record.
   `ketchup` covers only this thread since the human's last message.
   The `session-pickup` playbook resumes one specific prior run, and starts from the newest handoff file.
+- `correct` starts from mistakes agents keep making and encodes each fix.
+  `no-prose` audits the docs, rules and skills that exist, and deletes prose that fails blinded ablation.
 - `figure-it-out` designs one rigorous run and writes its phase list to a file.
-  `autonomous-run` drives one task to a checkable predicate without stopping.
+  `autonomous-run` is for a request that asks for the loop itself, and a fix or feature told to "run until done" keeps its own playbook.
 
 ## Fix a bad run
 

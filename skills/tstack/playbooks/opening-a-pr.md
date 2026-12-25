@@ -40,6 +40,7 @@ Invoked at the end of every other playbook.
 **Worktree.** Work from the task's worktree off main. Workers share it. Two writers on the same branch each get their own checkout through the runtime reference. Dirty branch with unrelated work: patch out, fresh worktree, apply. Snarled worktree: start a fresh worktree off main and redo minimally, keeping the old branch until its work lands or the human drops it.
 
 **Commits.** Commit liberally. Rebase into small, ordered commits before opening PRs. Each commit is a future PR: landable, ordered to tell the story. Amend when the fix belongs in a just-made commit. New commit when separable. Commit bodies don't restate the subject.
+Rebase and amend only commits you have not pushed. A fix to a pushed stage is a new commit, because rewriting it would need a force-push.
 
 **PRs.** Run the router's before-commit cleanup over the diff before commit and `/no-comments` before review. Write every PR title, description, and commit body with `/technical-writing` (every layer except Diátaxis, and apply the STE vocabulary rules: one word per action, keep articles, a plain verb over `-ing` where one works), then apply `/unslop`.
 

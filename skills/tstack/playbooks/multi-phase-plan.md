@@ -134,7 +134,7 @@ The lead commits stages and merges on the human's word.
 
 - [ ] Return the verified artifact and evidence.
 With pull-request delivery, the lead pushes, opens the PR, and merges on the human's word.
-A local-only program neither pushes nor opens a PR.
+A local-only program opens no PR, and pushes only as the brief's `Push:` line says.
 
 ## Close the program
 
