@@ -1684,7 +1684,7 @@ test("M7: the newest close decision decides whether a task is closed", () => {
 
 test("M8: Opening a PR's base command resolves with and without a remote", () => {
 	const text = readFileSync(join(HERE, "../playbooks/opening-a-pr.md"), "utf8");
-	const command = text.match(/`([^`]*git rev-parse [^`]*<base>[^`]*)`/)?.[1];
+	const command = text.match(/`([^`]*git rev-parse --verify --quiet[^`]*)`/)?.[1];
 	assert.ok(command, "the playbook gives one command for the base");
 	assert.doesNotMatch(text, /git merge origin\//, "the merge uses the resolved commit");
 	const { dir } = scratch();
@@ -1704,6 +1704,11 @@ test("M8: Opening a PR's base command resolves with and without a remote", () =>
 	git("config", "branch.parent.remote", "origin");
 	git("config", "branch.parent.merge", "refs/heads/main");
 	assert.equal(base("parent"), two, "an unpushed stack parent cut from origin/main is not main");
+	for (const hostile of ["$(touch${IFS}ran)", "a;touch${IFS}ran", "a`touch${IFS}ran`", 'a"$(touch${IFS}ran)"']) {
+		git("update-ref", `refs/heads/${hostile}`, one);
+		assert.equal(base(hostile), one, hostile);
+		assert.ok(!existsSync(join(dir, "ran")), `${hostile} is a name, not a command`);
+	}
 });
 
 test("M9: babysit and shipping tasks work on PRs that exist, and a babysit report may name a blocker", () => {

@@ -17,7 +17,7 @@ Invoked at the end of every other playbook.
 
 **Cross-model review.** One reviewer from another model family reads the final diff before the branch leaves the worktree.
 - Rebase per **Commits** and commit everything.
-  Then resolve the base's commit once: run `git fetch --all`, then `remote=$(git config branch.<base>.remote || echo origin); git rev-parse --verify --quiet "refs/remotes/$remote/<base>" || git rev-parse --verify "refs/heads/<base>"`.
+  Then resolve the base's commit once: run `git fetch --all`, then `base='<base>'; remote=$(git config "branch.$base.remote" || echo origin); git rev-parse --verify --quiet "refs/remotes/$remote/$base" || git rev-parse --verify "refs/heads/$base"`.
   It prints the base on the remote its local branch tracks, or on `origin`, and falls back to the local branch in a project with no remote.
   Merge that commit in with `git merge <base SHA>`, so the review and the proof see the tree that lands.
   The base is the default branch, or the parent branch in an autopilot stack, and it comes in by merge, never by rebase, as **Size and stacks** says.
