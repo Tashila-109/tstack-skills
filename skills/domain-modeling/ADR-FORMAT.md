@@ -16,9 +16,15 @@ The record's value is that the decision and its reason are written down.
 
 Add a section only when it carries something the paragraph cannot:
 
-- `Status` frontmatter (`proposed`, `accepted`, `deprecated`, or `superseded by ADR-NNNN`) when the decision may be revisited.
 - Considered options, when a rejected alternative is likely to be proposed again.
 - Consequences, when a downstream effect is not obvious.
+
+## When a decision changes
+
+The code says what the app does, and an ADR adds why.
+When the code moves on from an ADR, write a new ADR for the new decision and list the old approach in its considered options, with why it was dropped.
+Then delete the old ADR, but only when Git tracks it and `git status --porcelain <file>` prints nothing, because then Git keeps its text.
+When another ADR fails the tests below, name it to the human and delete it only on their word.
 
 ## What qualifies
 
