@@ -104,7 +104,10 @@ These hold for every role, whatever a playbook says.
 
 ## Lead
 
-1. Read your brief, then your playbook file, in full.
+1. Record yourself in `<home>/tasks/<id>/lead.txt`, so other leads can reach you and a later session can find the work.
+   Its first line is your address, as the runtime reference says, and a `worktree: <path>` line names your checkout.
+   Keep what a launcher already wrote there about this session.
+   Then read your brief and your playbook file, in full.
    A lead that a coordinator launched skipped Intake, so when it writes seats to its task's `models.md`, it runs Intake step 7's `preflight` and `check-seats` with `--task <id>` before it goes on.
 2. Open a todo list.
    Its first item stays open for the whole task: `After a compaction or a rebuilt context, follow the router's Resuming a task: <path to this file>, task <id>`.
@@ -132,17 +135,23 @@ It ends with `## Remember`, short lessons a later task in this project should kn
 
 ### Resuming a task
 
-A lead resumes a task when its own context was compacted, when the runtime rebuilt it from a summary, when it picks up from another lead's handoff, or when the human asks a new session to go on with the task.
-A summary drops rules and decisions first, so read them from disk before you act:
+Follow this after your context was compacted or rebuilt, when your launch block names a handoff, or when the human asks a new session to go on with a task.
 
-1. Run `tstack.mjs status <id>`, and read the brief and the newest handoff it names, then the playbook the brief names.
-   Read this file's [Rules](#rules) and [Lead](#lead) again too, and the runtime reference and dispatch.md before your next call they own.
-2. When the human started this session and you have no launch block, first make sure you are the task's only lead.
-   Check the lead that `lead:` names through the runtime, and when none is recorded or you cannot check it, ask the human whether the earlier session still works on the task.
-   If it does, stop.
-   If you are not in a ship task's worktree, which `git worktree list` shows, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, and point it at the task folder when there is no handoff file.
-3. Check the branch, its head and any PR against what the handoff or summary says, and trust what you find over what it says.
-4. Go on from the first step whose artifact `status` shows missing, as the [session-pickup](playbooks/session-pickup.md) playbook says.
+1. Run `tstack.mjs status <id>`, and read this file's [Rules](#rules) and [Lead](#lead), your runtime reference and dispatch.md again.
+2. Only a session the human started to replace the task's lead takes it over first.
+   You skip this step when you are the lead `status` names, or when you have a launch block.
+   - When `status` names a coordinator, tell the human to ask it to relaunch its lead, and stop.
+     When the human says that program is over, delete `<home>/tasks/<id>/coordinator.txt` and go on.
+   - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
+     Ask the human to confirm that the earlier session is finished with this task, and stop its wakes as your runtime reference says.
+   - A ship task goes on in its own worktree, which `lead:` names.
+     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file.
+     When `lead:` names no worktree, find it with `git worktree list`, and ask the human when more than one could be it.
+   - Then record yourself in `lead.txt`, as [Lead](#lead) step 1 says.
+3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
+   A step that names no artifact leaves none missing, so `status` alone cannot show it.
+   Run `tstack.mjs check <id> --through <n>` on the last step the trail calls done.
+4. Arm again each heartbeat and PR watch the handoff names that the task still needs.
 
 ### Finish
 

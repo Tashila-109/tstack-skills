@@ -65,6 +65,9 @@ Before you repeat consequential work, such as a launch block, also check the lea
 
 The human starts you in a Herdr pane and talks to you there.
 Intake moves a ship task started in the primary checkout into its own worktree and tab with launch-lead.
+Your address in `lead.txt` is your agent name.
+When you have none, take the next free `<id>-lead` name with `herdr agent rename "$HERDR_PANE_ID" <name>`.
+When you take a task over, close the earlier lead's tab once the human confirms it is finished, which also ends its background waits.
 
 ### launch-lead
 
@@ -160,6 +163,10 @@ A refusal means stop and look, never force.
 At the start of a session, name yourself so leads can reach you:
 `herdr agent rename "$HERDR_PANE_ID" coordinator-<project>`, where `<project>` is the primary checkout's directory name, lowercased, with other characters turned into `-` and cut to fit.
 When an earlier coordinator still holds that name, take the next free one, such as `coordinator-<project>-2`.
+
+When you replace another coordinator, prompt only the leads `herdr agent get` shows as `idle` or `done`, then end your turn.
+A working lead may be waiting for you to settle so it can report, and waiting for it in turn would block you both.
+Prompt it on a later wake, once it has settled.
 
 ### Talking to a lead
 

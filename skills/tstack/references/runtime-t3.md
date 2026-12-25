@@ -80,7 +80,15 @@ A thread opened in New worktree mode already runs in its own worktree, on a bran
 The worktree belongs to T3.
 Never delete it yourself.
 
-Write your `currentThreadId` to `<home>/tasks/<id>/lead.txt` once the brief exists, and again when you take the task over from another lead, so another task's lead can notify you.
+Your address in `lead.txt` is your `currentThreadId`.
+When a wake finds another thread there, that lead owns the task now: end your turn and change nothing.
+
+To stop an earlier lead's wakes when you take its task over, take its thread ID from `lead.txt`, then:
+
+1. Read it with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
+   When it still runs, tell the human and stop.
+2. Delete the schedule in `<home>/tasks/<id>/heartbeat.txt` with `delete_scheduled_task`, then that file.
+3. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
 
 ### launch-lead
 
@@ -325,6 +333,7 @@ A lead's prompt, with every `<...>` filled in:
 ```text
 tstack heartbeat for task <id>, until <predicate>.
 Run node <path to tstack.mjs> status <id>.
+If its lead line names another thread than yours, that lead owns the task: end your turn and change nothing.
 If the human stopped or interrupted you and has not since told you to go on, or status shows the task held or closed, call delete_scheduled_task with the ID in <home>/tasks/<id>/heartbeat.txt, delete that file, and end your turn.
 Otherwise collect each finished worker that status lists and you have not read, then check the predicate.
 ```

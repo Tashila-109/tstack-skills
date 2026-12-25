@@ -63,10 +63,11 @@ Workers never hand off: each gets a fresh context per brief, and unfinished work
 
 1. Settle the checkout and workers as [pause-safely](../tstack/playbooks/pause-safely.md) steps 1 to 3 say.
    Commit a verified stage first if one is ready.
-   Then stop everything that would wake this session again, because it would act on a task the fresh lead now owns: delete your heartbeat and its `heartbeat.txt`, stop watching your PR, and end any background command that waits on it.
+   Then stop your own wakes, so this session never acts on a task the fresh lead owns: delete your heartbeat and its `heartbeat.txt`, stop watching your PR, and end any background wait.
 2. Write `tasks/<id>/evidence/handoff-N.md` under the task home, where N is one more than the highest existing handoff number, starting at 1.
    The brief and the evidence files already hold the task's identity and progress, so point at them instead of restating them.
-   Name each heartbeat and PR watch you stopped, so the fresh lead arms it again, and each lock the task still holds.
+   Name what you stopped, so the fresh lead can arm it again: the heartbeat's interval and predicate, with the human's yes to it, and the watched PR's URL and what it waits for.
+   Name each lock the task still holds.
 3. Start the fresh lead as [Relaunching a lead](#relaunching-a-lead) says, then end the turn.
    A lead that a coordinator launched sends the coordinator `handoff <id>: at <boundary>, <path to the handoff file>` instead, naming the phase that ended and the one that starts, such as `at implement → review`, and the coordinator relaunches it.
 

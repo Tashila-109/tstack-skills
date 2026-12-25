@@ -851,11 +851,14 @@ function markdownUnder(dir) {
 const firstLine = (text) => text.trim().split("\n", 1)[0];
 const oneLine = (text) => text.trim().split(/\s*\n\s*/).join(", ");
 
-// The path of the newest evidence/handoff-N.md, by number, so handoff-10 follows handoff-9.
+// The newest evidence/handoff-N.md, by number, so handoff-10 follows handoff-9. A link or a directory is not one.
 function newestHandoff(taskDir) {
 	const evidence = join(taskDir, "evidence");
-	const numbers = mdFiles(evidence).flatMap((name) => name.match(/^handoff-(\d+)\.md$/)?.[1] ?? []).map(Number);
-	return numbers.length ? join(evidence, `handoff-${Math.max(...numbers)}.md`) : undefined;
+	if (!existsSync(evidence)) return undefined;
+	const number = (name) => Number(name.match(/^handoff-(\d+)\.md$/)?.[1] ?? Number.NaN);
+	const names = readdirSync(evidence, { withFileTypes: true }).filter((e) => e.isFile() && number(e.name) >= 0).map((e) => e.name);
+	const newest = names.sort((a, b) => number(a) - number(b)).at(-1);
+	return newest && join(evidence, newest);
 }
 
 // Each autopilot queue under home, with the state of every row in its table that has a State column.
@@ -910,10 +913,6 @@ function taskFacts(home, queues, id, sized) {
 			.map(({ name, verdict }) => `results/${name} ends ${verdict}`),
 		running: unfinishedBriefs(taskDir).map((name) => `briefs/${name}`),
 		heartbeat: firstLine(text("heartbeat.txt")),
-		brief: join(taskDir, "brief.md"),
-		handoff: newestHandoff(taskDir),
-		lead: oneLine(text("lead.txt")),
-		coordinator: oneLine(text("coordinator.txt")),
 		size: sized ? humanSize(diskSize(taskDir)) : undefined,
 	};
 }
@@ -947,6 +946,7 @@ export function status(home, id, sized = false) {
 		const taskDir = join(home, "tasks", id);
 		if (!existsSync(join(taskDir, "task.json"))) throw new Refusal(`no task ${id} at ${taskDir}`);
 		const f = taskFacts(home, queues, id, sized);
+		const [lead, coordinator] = ["lead.txt", "coordinator.txt"].map((path) => oneLine(readIfFile(insideTask(taskDir, path))));
 		const list = (label, items) => [`${label}: ${items.length || "none"}`, ...items.map((item) => `  ${item}`)];
 		return [
 			`task ${id}`,
@@ -954,10 +954,10 @@ export function status(home, id, sized = false) {
 			`goal: ${f.task.goal}`,
 			`finish: ${f.task.finish}`,
 			...(f.size ? [`size: ${f.size}`] : []),
-			`brief: ${f.brief}`,
-			`handoff: ${f.handoff ?? "none"}`,
-			`lead: ${f.lead || "not recorded"}`,
-			...(f.coordinator ? [`coordinator: ${f.coordinator}`] : []),
+			`brief: ${join(taskDir, "brief.md")}`,
+			`handoff: ${newestHandoff(taskDir) ?? "none"}`,
+			`lead: ${lead || "not recorded"}`,
+			...(coordinator ? [`coordinator: ${coordinator}`] : []),
 			...f.steps.map((s) => `step ${s.n} ${!s.artifacts.length ? "names no artifact" : s.missing.length ? `missing ${s.missing.join(", ")}` : "done"}: ${s.text}`),
 			`reached: ${f.reached ? `step ${f.reached} of ${f.steps.length}` : "no step"}`,
 			`report: ${f.report ? "written" : "not written"}`,
