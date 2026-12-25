@@ -9,7 +9,7 @@ At the start of a session, and after your own context was compacted or rebuilt, 
 When you replace another coordinator, take its program over before anything else:
 
 - Write your own thread ID or agent name to `<home>/tasks/<id>/coordinator.txt` for each running task.
-- Put each open decision `status` lists to the human, unless the handoff says they already have it.
+- Then run `tstack.mjs status <id>` for each of those tasks, and put each open decision it lists to the human, unless the handoff says they already have it.
 - Send each running lead `coordinator <id>: I replaced your coordinator. Send again your last report, decision or handoff that got no answer.`
 - Arm the program's check-in again when the handoff says the human agreed to one.
 

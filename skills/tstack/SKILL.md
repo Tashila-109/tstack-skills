@@ -143,16 +143,18 @@ Follow this after your context was compacted or rebuilt, when your launch block 
    - When `status` names a coordinator, or an unfinished row of an `<home>/autopilot-<name>.md` queue names the task, tell the human to ask the coordinator to relaunch its lead, and stop.
      When the human says that program is over, delete `<home>/tasks/<id>/coordinator.txt` and go on.
    - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
-     Ask the human to confirm that the earlier session is finished with this task, and stop its wakes as your runtime reference says.
-     A worker it left running still writes to the checkout, so wait until each brief `status` lists with no verdict has one, or until the human confirms its worker was stopped.
+     Ask the human to confirm that the earlier session is finished with this task.
+   - Note the earlier lead's address, then record yourself in `lead.txt` as [Lead](#lead) step 1 says, keeping its `worktree:` line, so a wake there finds that the task is yours.
+   - Stop the earlier session's wakes as your runtime reference says.
+   - A worker it left running still writes to the checkout.
+     Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
    - A ship task goes on in its own worktree, which `lead:` names.
-     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file.
-     When `lead:` names no worktree, find it with `git worktree list`, and ask the human when more than one could be it.
-   - Then record yourself in `lead.txt`, as [Lead](#lead) step 1 says.
+     When it names none, find it with `git worktree list`, and ask the human when more than one could be it.
+     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, pointing it at the task folder when there is no handoff file and naming the wakes you stopped.
 3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
    A step that names no artifact leaves none missing, so `status` alone cannot show it.
    When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
-4. Arm again each heartbeat and PR watch the handoff names that the task still needs, except a heartbeat `status` already shows.
+4. Run `status` again, then arm each heartbeat and PR watch that the handoff names or you stopped and the task still needs, except a heartbeat it shows as armed.
 
 ### Finish
 
