@@ -13,6 +13,8 @@ That run's T3 version was not recorded, so a heartbeat run still needs a live ru
 The surface tools, history, hold and worker cancellation follow T3's own tool definitions, and have not yet run in a live task.
 On 2026-12-25, on T3 Code 0.1.18-nightly.20261224.6746, `orchestrator_capabilities` answered `search` and `refresh`, and an async `delegate_task` returned a `next` that says to end the turn, and its completion woke the caller.
 On the same day this file was checked against T3's source at commit 75f4e27f75b6, which that build was made from.
+On 2026-12-28, on T3 Code 0.1.19-nightly.20261228.6924, these ran live on a trial project: a lead handing its task to a fresh lead, a session the human started taking a task over while the earlier lead's worker ran, and a coordinator replaced while its two leads ran.
+Each one moved its heartbeat, and the replaced lead woke on its worker's completion, read `lead.txt` and changed nothing.
 Unless a line names the date and version it was measured on, read it as taken from that source and not yet run live.
 
 `tstack.mjs` means `node <tstack skill directory>/scripts/tstack.mjs`.
