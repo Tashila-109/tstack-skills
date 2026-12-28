@@ -81,7 +81,6 @@ The worktree belongs to T3.
 Never delete it yourself.
 
 Your address in `lead.txt` is your `currentThreadId`.
-When a wake finds another thread there, that lead owns the task now: end your turn and change nothing.
 
 To stop an earlier lead's wakes when you take its task over, use the thread ID on the `taking over from:` line of `lead.txt`.
 When it is unknown, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
@@ -91,6 +90,8 @@ Then:
    When it still runs, tell the human, and change nothing in that checkout until its turn has ended.
 2. Find the schedule that `<home>/tasks/<id>/heartbeat.txt` names with `list_scheduled_tasks`, put its interval and prompt in the handoff file, then delete it with `delete_scheduled_task`, then that file.
 3. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
+4. Send that thread `lead <id>: I took this task over. Change nothing in it, even when a worker finishes.` with mode `queue`, because its workers' completions still wake it.
+   They never wake you, so wait on each worker it left running with `t3_thread_wait`, the worker's `threadId` and `untilDelegatedWorkSettled: true`, and wait again on a timeout.
 
 ### launch-lead
 

@@ -118,6 +118,8 @@ These hold for every role, whatever a playbook says.
    Each step that names an `Artifact:` writes that file under `<home>/tasks/<id>/` before you start the next step, and the next step reads it.
    Run `tstack.mjs check <id> --through <n>` before you start step n+1.
 4. Delegate per dispatch.md.
+   Each time you wake, read `lead.txt` before anything else.
+   When its first line is another lead's address, that lead owns the task: end your turn and change nothing.
    You own every worker's output: review the diff and check its evidence yourself.
    Write code yourself only for a review repair that the next review round covers, red test first.
 5. You own Git for this task: commit verified stages on your task branch.
@@ -153,7 +155,7 @@ Follow this after your context was compacted or rebuilt, when your launch block 
      Then delete the `taking over from:` line.
    - A ship task goes on in its own worktree, which `lead:` names.
      When it names none, find it with `git worktree list`, and ask the human when more than one could be it.
-     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says.
+     When you are elsewhere, start the lead there as the **handoff** skill's [Relaunching a lead](../handoff/SKILL.md#relaunching-a-lead) says, even when the human said to go on here, because your workers would start in your checkout.
 3. Find the resume point as the [session-pickup](playbooks/session-pickup.md) playbook says, inside a step as well as between steps.
    A step that names no artifact leaves none missing, so `status` alone cannot show it.
    When the trail calls a step done, run `tstack.mjs check <id> --through <n>` on the last such step.
