@@ -1333,9 +1333,10 @@ const FAILED_RUN = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILUR
 // Its "Actionable comments posted" count is not one of them, because those comments are the review's threads.
 const BODY_FINDINGS = /\b(outside diff range|nitpick|duplicate) comments \((\d+)\)/gi;
 // CodeRabbit posts no review when a pass finds nothing. It says so only in its summary comment, which also names the range it read.
-// Both must hold, because the comment names the head while that pass still runs.
+// Both are read from the sections about its last finished pass, because a pass still running names the head in a section above them.
+const LAST_PASS = /<!-- (recent_review(?:_status)?)_start -->[\s\S]*?<!-- \1_end -->/g;
 const CLEAN_PASS = "No actionable comments were generated";
-const PASS_RANGE = /\bbetween [0-9a-f]{40} and ([0-9a-f]{40})\b/g;
+const PASS_RANGE = /\bbetween [0-9a-f]{40} and ([0-9a-f]{40})\b/;
 // CodeRabbit gives this section of a review no count.
 const ARCHITECTURE_FINDINGS = /^#### Architecture Findings/m;
 const FINDING_NAMES = { "outside diff range": "outside-diff", nitpick: "nitpick", duplicate: "duplicate" };
@@ -1426,8 +1427,12 @@ function reviewBots(pr) {
 		if (r.commit?.oid === pr.headRefOid) bot.onHead.push(r);
 		bots.set(login, bot);
 	}
-	for (const c of pr.comments?.nodes ?? [])
-		if (isBot(c.author) && c.body?.includes(CLEAN_PASS)) for (const [, to] of c.body.matchAll(PASS_RANGE)) bots.get(c.author.login)?.heads.add(to);
+	for (const c of pr.comments?.nodes ?? []) {
+		if (!isBot(c.author)) continue;
+		const pass = (c.body?.match(LAST_PASS) ?? []).join("\n");
+		const to = pass.includes(CLEAN_PASS) && pass.match(PASS_RANGE)?.[1];
+		if (to) bots.get(c.author.login)?.heads.add(to);
+	}
 	// A bot that passed two heads reviews pushes. One that passed a single head, such as the Codex connector, may review only on request.
 	const missing = [...bots].filter(([, b]) => b.heads.size >= 2 && !b.heads.has(pr.headRefOid)).map(([login]) => login);
 	// Findings in the body of a pass on this head. A reaction from the gh account on that review marks them triaged.
