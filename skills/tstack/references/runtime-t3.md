@@ -84,16 +84,16 @@ Never delete it yourself.
 
 Your address in `lead.txt` is your `currentThreadId`.
 
-To stop an earlier lead's wakes when you take its task over, use the thread ID on the `taking over from:` line of `lead.txt`.
-When it is unknown, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
-Then:
+To stop an earlier lead's wakes when you take its task over, use each thread ID on the `taking over from:` line of `lead.txt`.
+When one is unknown, search for the task ID with `t3_thread_search`, and ask the human which thread it was when that does not settle it.
+Then, for each thread:
 
 1. Read that thread with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
    When it still runs, tell the human.
 2. Send it `lead <id>: I took this task over. Change nothing in it, even when a worker finishes.` with mode `queue`, because its workers' completions still wake it.
    When T3 refuses the send because that thread runs with broader modes than yours, ask the human to send that line there, and go on only when they say they did.
    Then wait with `t3_thread_wait` until the turn that line starts has ended, which also waits out any turn before it.
-3. Find the schedule that `<home>/tasks/<id>/heartbeat.txt` names with `list_scheduled_tasks`, put its interval and prompt in the handoff file, then delete it with `delete_scheduled_task`, then that file.
+3. When `<home>/tasks/<id>/heartbeat.txt` exists, find the schedule it names with `list_scheduled_tasks`, put its interval and prompt in the handoff file, then delete it with `delete_scheduled_task`, then that file.
 4. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
 5. No worker it left running wakes you, so wait on each one with `t3_thread_wait`, the worker's `threadId` and `untilDelegatedWorkSettled: true`, and wait again on a timeout.
 

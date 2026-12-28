@@ -147,10 +147,12 @@ Follow this after your context was compacted or rebuilt, when your launch block 
    - An idle lead still owns its task, because a worker, a heartbeat or a PR watch can wake it.
      Ask the human to confirm that the earlier session is finished with this task.
    - Record yourself in `lead.txt` as [Lead](#lead) step 1 says, so a wake there finds that the task is yours.
-     Keep its `worktree:` line and any `taking over from:` line, and when there is none, add `taking over from: <the earlier lead's address, or unknown>`.
-   - When your runtime reference gives a stop message, send it to the earlier lead first.
-     Wait until no turn of that lead still runs, because that turn can still write records, start a worker or arm a wake.
+     Keep its `worktree:` line, and put the address you replace, or `unknown`, on a `taking over from:` line, after any address already there.
+     An address already there means that an earlier takeover did not finish, so treat each one on that line as an earlier lead.
+   - When your runtime reference gives a stop message, send it to each earlier lead first.
+     Wait until no turn of theirs still runs, because that turn can still write records, start a worker or arm a wake.
      Then write the wakes you are about to stop to the next `evidence/handoff-N.md`, as the **handoff** skill's [In a tstack task](../handoff/SKILL.md#in-a-tstack-task) says, with a pointer to the handoff before it.
+     After an unfinished takeover, copy the wakes its handoff names too, because it may have stopped them already.
      Stop them as your runtime reference says.
    - A worker it left running still writes to the checkout.
      Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
