@@ -659,6 +659,27 @@ test("pr-state waits for a review bot that reviews pushes, and blocks on its fin
 	const restShaped = (r, oid) => ({ ...PR_FIXTURE.reviews[r], author: { login: "reviewer[bot]" }, commit: { oid } });
 	assert.match(prVerdict(fixturePr([restShaped("rabbitFirst", "a1"), restShaped("rabbitSecond", "b2")], recent), now), /^WAITING bot-review: reviewer\[bot\] /);
 
+	const says = (body, login = "coderabbitai", __typename = "Bot") => ({ createdAt: "2026-11-21T10:01:00Z", author: { __typename, login }, body });
+	const range = (sha) => `Reviewing files that changed from the base of the PR and between ${"b2".repeat(20)} and ${sha.repeat(20)}.`;
+	const clean = "No actionable comments were generated in the recent review.";
+	const commented = (...nodes) => prVerdict(fixturePr(twoHeads, { ...recent, comments: { nodes } }), now);
+	const human = says("thanks", "octocat", "User");
+	assert.equal(commented(says(`${clean}\n\n${range("c3")}`), human), "READY (head c3c3c3c3c3c3)", "a clean pass is only in the bot's summary comment");
+	for (const [why, comment] of [
+		["a review of the head still running names the head too", says(`Currently processing new changes in this PR.\n\n${range("c3")}`)],
+		["a clean pass on an earlier head", says(`${clean}\n\n${range("b2")}`)],
+		["findings that are in no thread", says(`Architecture findings still apply to this revision.\n\n${range("c3")}`)],
+		["a person quoting the bot", says(`${clean}\n\n${range("c3")}`, "coderabbitai", "User")],
+		["another bot's clean pass", says(`${clean}\n\n${range("c3")}`, "other-bot")],
+		["a deleted account", { createdAt: "2026-11-21T10:01:00Z", author: null, body: clean }],
+	])
+		assert.match(commented(comment, human), /^WAITING bot-review: coderabbitai /, why);
+	assert.match(
+		prVerdict(fixturePr(["rabbitFirst"], { updatedAt: "2026-11-21T11:55:00Z", comments: { nodes: [says(`${clean}\n\n${range("c3")}`)] } }), now),
+		/^WAITING settle: /,
+		"a clean pass does not cut the settle short",
+	);
+
 	const onHead = [...twoHeads, "rabbitReply", "rabbitOutsideDiff"];
 	assert.equal(
 		prVerdict(fixturePr(onHead), now),
