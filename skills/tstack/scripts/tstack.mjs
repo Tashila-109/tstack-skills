@@ -1333,9 +1333,11 @@ const FAILED_RUN = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILUR
 // Its "Actionable comments posted" count is not one of them, because those comments are the review's threads.
 const BODY_FINDINGS = /\b(outside diff range|nitpick|duplicate) comments \((\d+)\)/gi;
 // CodeRabbit posts no review when a pass finds nothing. It says so only in its summary comment, which also names the range it read.
-// Both must hold, because the comment names the head while that pass still runs, and keeps an older clean pass after a push.
+// Both must hold, because the comment names the head while that pass still runs.
 const CLEAN_PASS = "No actionable comments were generated";
 const PASS_RANGE = /\bbetween [0-9a-f]{40} and ([0-9a-f]{40})\b/g;
+// CodeRabbit gives this section of a review no count.
+const ARCHITECTURE_FINDINGS = /^#### Architecture Findings/m;
 const FINDING_NAMES = { "outside diff range": "outside-diff", nitpick: "nitpick", duplicate: "duplicate" };
 // GitHub's compare API lists at most 300 changed files.
 const COMPARE_FILES = 300;
@@ -1412,7 +1414,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const isBot = (author) => author?.__typename === "Bot" || Boolean(author?.login?.endsWith("[bot]"));
 
 // What the review bots said on this PR. A bot's pass is a review with a body, because a review with an empty body is a reply in a thread.
-// For a bot that has posted a review, a comment that reports a clean pass on this head is one too.
+// For a bot that has posted a review, a comment that reports a clean pass is one too, on the head it names.
 // A bot's round count is how many heads it has passed.
 function reviewBots(pr) {
 	const bots = new Map();
@@ -1425,7 +1427,7 @@ function reviewBots(pr) {
 		bots.set(login, bot);
 	}
 	for (const c of pr.comments?.nodes ?? [])
-		if (isBot(c.author) && c.body?.includes(CLEAN_PASS) && [...c.body.matchAll(PASS_RANGE)].some(([, to]) => to === pr.headRefOid)) bots.get(c.author.login)?.heads.add(pr.headRefOid);
+		if (isBot(c.author) && c.body?.includes(CLEAN_PASS)) for (const [, to] of c.body.matchAll(PASS_RANGE)) bots.get(c.author.login)?.heads.add(to);
 	// A bot that passed two heads reviews pushes. One that passed a single head, such as the Codex connector, may review only on request.
 	const missing = [...bots].filter(([, b]) => b.heads.size >= 2 && !b.heads.has(pr.headRefOid)).map(([login]) => login);
 	// Findings in the body of a pass on this head. A reaction from the gh account on that review marks them triaged.
@@ -1439,6 +1441,7 @@ function reviewBots(pr) {
 				if (!counts.has(name)) counts.set(name, Number(n));
 			}
 			const items = [...counts].filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`);
+			if (ARCHITECTURE_FINDINGS.test(r.body)) items.push("architecture");
 			if (items.length) findings.push(`${login} ${r.id} (${items.join(", ")})`);
 		}
 	return {

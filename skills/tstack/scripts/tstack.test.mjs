@@ -679,6 +679,11 @@ test("pr-state waits for a review bot that reviews pushes, and blocks on its fin
 		/^WAITING settle: /,
 		"a clean pass does not cut the settle short",
 	);
+	const cleanBefore = { comments: { nodes: [says(`${clean}\n\n${range("b2")}`)] } };
+	assert.match(prVerdict(fixturePr(["rabbitFirst"], { ...recent, ...cleanBefore }), now), /^WAITING bot-review: coderabbitai /, "a clean pass on an earlier head still shows that the bot reviews pushes");
+	assert.match(prVerdict(fixturePr(["rabbitFirst", "rabbitOutsideDiff"], cleanBefore), now), /bot-rounds: coderabbitai 3 \(head/, "a clean pass on an earlier head is still a round");
+	const architecture = { ...PR_FIXTURE.reviews.rabbitOutsideDiff, body: "## Review comments\n\n#### Architecture Findings\n\n<summary>The lead can lose a wake.</summary>" };
+	assert.match(prVerdict(fixturePr([architecture]), now), /^BLOCKER bot-findings: comments outside any review thread in coderabbitai PRR_rabbit4 \(architecture\): /);
 
 	const onHead = [...twoHeads, "rabbitReply", "rabbitOutsideDiff"];
 	assert.equal(
