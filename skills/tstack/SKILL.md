@@ -148,8 +148,9 @@ Follow this after your context was compacted or rebuilt, when your launch block 
      Ask the human to confirm that the earlier session is finished with this task.
    - Record yourself in `lead.txt` as [Lead](#lead) step 1 says, so a wake there finds that the task is yours.
      Keep its `worktree:` line and any `taking over from:` line, and when there is none, add `taking over from: <the earlier lead's address, or unknown>`.
-   - Write the wakes you are about to stop to the next `evidence/handoff-N.md`, as the **handoff** skill's [In a tstack task](../handoff/SKILL.md#in-a-tstack-task) says, with a pointer to the handoff before it.
-     Then stop them as your runtime reference says.
+   - Wait until no turn of the earlier lead still runs, because that turn can still write records, start a worker or arm a wake.
+     Then write the wakes you are about to stop to the next `evidence/handoff-N.md`, as the **handoff** skill's [In a tstack task](../handoff/SKILL.md#in-a-tstack-task) says, with a pointer to the handoff before it.
+     Stop them as your runtime reference says.
    - A worker it left running still writes to the checkout.
      Run `status` again, and change nothing there until each brief it lists with no verdict has one, or the human confirms that its worker was stopped.
      Then delete the `taking over from:` line.
