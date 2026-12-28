@@ -89,10 +89,11 @@ When it is unknown, search for the task ID with `t3_thread_search`, and ask the 
 Then:
 
 1. Read that thread with `t3_thread_read`, whose `worktreePath` is also the task's checkout.
-   When it still runs, tell the human, and change nothing in that checkout until its turn has ended.
+   When it still runs, tell the human, and do nothing more for the task until its turn has ended, because that turn can still write records, start a worker or arm a wake.
 2. Find the schedule that `<home>/tasks/<id>/heartbeat.txt` names with `list_scheduled_tasks`, put its interval and prompt in the handoff file, then delete it with `delete_scheduled_task`, then that file.
 3. Call `unwatch_pull_request` with each PR's `url` and the earlier `threadId`.
 4. Send that thread `lead <id>: I took this task over. Change nothing in it, even when a worker finishes.` with mode `queue`, because its workers' completions still wake it.
+   When T3 refuses the send because that thread runs with broader modes than yours, ask the human to send that line there.
    They never wake you, so wait on each worker it left running with `t3_thread_wait`, the worker's `threadId` and `untilDelegatedWorkSettled: true`, and wait again on a timeout.
 
 ### launch-lead
