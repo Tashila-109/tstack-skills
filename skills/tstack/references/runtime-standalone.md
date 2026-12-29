@@ -33,6 +33,8 @@ So the human does the steps T3 and Herdr automate, workers run as your harness's
 
 The human starts you in their harness and talks to you there.
 If they started you in a worktree, intake's checkout check passes and you go on.
+You have no address, so `lead.txt` holds only the `worktree:` line.
+An earlier session has no wakes to stop once the human has closed it.
 
 ### launch-lead
 

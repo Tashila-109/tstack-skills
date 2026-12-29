@@ -13,7 +13,7 @@ The runtime reference owns the exact calls: [runtime-t3.md](runtime-t3.md) in a 
 | launch-lead | a lead handing off its task or moving it on Herdr or standalone, or a coordinator | Start a lead with the launch block below as its first message, in a new worktree, or in the task's existing worktree for a handoff. |
 | delegate | lead, or a skill the lead runs | Start a worker on a seat with a written brief. Launch every independent worker before you wait on any. |
 | collect | lead | Read a finished worker's result file and verdict. |
-| report | a coordinator's lead | Send the coordinator a message without interrupting it. |
+| report | a coordinator's lead | Send the coordinator a message without interrupting it. Read its address from `<home>/tasks/<id>/coordinator.txt` before each send, because a new coordinator changes it, and use the launch block's `coordinator:` line only when that file is missing. |
 | notify | lead | Send another task's lead a message without interrupting it, such as a hold before a plan amendment or the granted change after it. Find its thread or agent in that task's `lead.txt`, or ask the human; on standalone, follow its reference. Start the message with `from <your task id> lead:`. |
 | decide | lead | Write a decision file and put it to the human, as [decisions.md](decisions.md) says. |
 | watch-pr | lead | Wait for the PR's next verdict from `tstack.mjs pr-state`, which reads checks, review threads, conflicts and the base, without a sleep loop of your own. |

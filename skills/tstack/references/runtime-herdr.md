@@ -65,6 +65,10 @@ Before you repeat consequential work, such as a launch block, also check the lea
 
 The human starts you in a Herdr pane and talks to you there.
 Intake moves a ship task started in the primary checkout into its own worktree and tab with launch-lead.
+Your address in `lead.txt` is your agent name.
+When you have none, take the next free `<id>-lead` name with `herdr agent rename "$HERDR_PANE_ID" <name>`.
+When you take a task over, close the earlier lead's pane with `herdr pane close <pane>` once the human confirms it is finished, which also ends its background waits.
+Close only that pane, because its tab may hold yours or a worker's.
 
 ### launch-lead
 
@@ -88,7 +92,7 @@ A lead uses this to move a ship task out of the primary checkout, a coordinator 
 
 ### report and decide (a coordinator's lead)
 
-Send to the coordinator named in your launch block, as [Sending a prompt](#sending-a-prompt) says.
+Send to the coordinator that dispatch's report verb names, as [Sending a prompt](#sending-a-prompt) says.
 Start the message with `report <id>:`, `decision <id>:`, `handoff <id>:` or `held <id>:`, and for a decision end your turn after sending.
 On `hold <id>:` from the coordinator, stop your workers as [collect](#collect) says, then send `held <id>:` naming each worker and whether its pane has left `herdr pane list`.
 
@@ -159,6 +163,12 @@ A refusal means stop and look, never force.
 
 At the start of a session, name yourself so leads can reach you:
 `herdr agent rename "$HERDR_PANE_ID" coordinator-<project>`, where `<project>` is the primary checkout's directory name, lowercased, with other characters turned into `-` and cut to fit.
+When an earlier coordinator still holds that name, take the next free one, such as `coordinator-<project>-2`.
+
+When you replace another coordinator, prompt only the leads `herdr agent get` shows as `idle` or `done`.
+A working lead may be waiting for you to settle so it can report, and waiting for it inside your turn would block you both.
+So run `herdr agent wait <lead> --timeout 1800000` for it in the background and end your turn, then prompt it when that wait wakes you.
+On a timeout, start the wait again.
 
 ### Talking to a lead
 
