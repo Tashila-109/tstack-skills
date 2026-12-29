@@ -257,7 +257,8 @@ After ten wakes in a row for comments only, it stops waking and that wake's text
 T3 ignores comments and reviews from the account it reads with, so a human who reviews with that account must send you a message, and only a top-level thread can watch, so a worker never watches.
 
 `pr-state` holds `WAITING` through a review bot's settle window, and no watch event marks the end of that window.
-When the only wait left is one no watch event ends, such as a settle window, `bot-review`, or mergeability GitHub has not computed yet, arm the [heartbeat](#heartbeat) with that wait as its predicate when the human agreed to one and none is armed, and delete that one once the wait is over.
+When the only wait left is one no watch event ends, such as a settle window, `bot-review`, or mergeability GitHub has not computed yet, and the human agreed to check-ins, set a [one-time wake](#one-time-wake).
+Set it even with a heartbeat armed, because an hourly one can leave a finished PR waiting for up to an hour.
 Otherwise tell the human which wait is left and that any message from them makes you check again.
 Never loop or sleep in your turn, and never read silence as ready.
 
@@ -328,7 +329,7 @@ Never delete a T3 worktree yourself.
 ## Heartbeat
 
 T3 keeps `schedule_task` for a schedule the human asked for, so arm a heartbeat only on the human's yes.
-Ask with the other questions you put to them before unattended work or an autopilot program starts, such as "Should I check in every hour while you are away?".
+Ask with the other questions you put to them before unattended work or an autopilot program starts, such as "Should I check in every hour while you are away, and once more when a PR's wait for review bots ends?".
 When the human leaves in the middle of a task, offer it in your reply and go on without waiting for the answer.
 Without a yes, the wakes are your workers' completions, your leads' reports, the PR watch and the human's messages.
 
@@ -354,6 +355,26 @@ Delete it the same way when the lead reports done, the predicate or the away gra
 When the human releases a hold, keep the recorded heartbeat when `list_scheduled_tasks` still shows its ID. Otherwise arm a new one and write its ID file only when they had agreed to one and what it was for is still open.
 The project holds other scheduled tasks, so never delete one whose ID you did not record.
 `run_scheduled_task_now` with its ID as `taskId` runs it once, and only the turn that follows proves it posts what you expect.
+
+### One-time wake
+
+The human's yes to check-ins also covers a one-time wake for a PR wait that no watch event ends.
+A coordinator's lead has that yes when its brief says the human agreed to check-ins.
+
+Call `schedule_task` with `schedule: { "type": "once", "runAt": "<time>" }`, the title `tstack wake <id> PR <number>`, and the prompt below.
+For `runAt`, use the time that a `settle` or `bot-review` verdict gives after `until`, and two minutes from now for mergeability.
+A new push, comment or review moves that time, so keep one wake for each PR: when `list_scheduled_tasks` still shows yours under that title, pass its ID as `scheduledTaskId` with the new `schedule`.
+Write no ID file for it, because it runs once and its prompt checks who owns the task before it does anything.
+
+```text
+tstack one-time wake for task <id>, PR <number>.
+Run node <path to tstack.mjs> status <id>.
+If its <lead or coordinator> line names another thread than yours, end your turn and change nothing.
+If the human stopped or interrupted you and has not since told you to go on, or status shows the task held or closed, end your turn.
+Otherwise run pr-state on the PR again and act on its verdict.
+```
+
+Fill in `lead` when you are the task's lead, and `coordinator` when you run its program.
 
 ## Proving on the real surface
 
