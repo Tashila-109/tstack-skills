@@ -368,6 +368,7 @@ For `runAt`, use the time that a `settle` or `bot-review` verdict gives after `u
 A new push, comment or review moves that time, so keep one wake for each PR: when `list_scheduled_tasks` still shows one under that title whose `boundThreadId` is your thread, pass its ID as `scheduledTaskId` with the new `schedule`.
 Never move one bound to another thread, because it would still wake that thread, so set your own.
 T3 refuses a time that has already passed, so when the call fails, run `pr-state` again now and act on its verdict.
+When the PR still waits and a second call fails too, tell the human which wait is left and that any message from them makes you check again.
 Write no ID file for it, because it runs once and its prompt checks who owns the task before it does anything.
 
 ```text
