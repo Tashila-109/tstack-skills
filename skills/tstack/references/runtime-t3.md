@@ -16,6 +16,8 @@ On the same day this file was checked against T3's source at commit 75f4e27f75b6
 On 2026-12-28, on T3 Code 0.1.19-nightly.20261228.6924, these ran live on a trial project: a lead handing its task to a fresh lead, a session the human started taking a task over while the earlier lead's worker ran, and a coordinator replaced while its two leads ran.
 Each one moved its heartbeat, and the replaced lead woke on its worker's completion, read `lead.txt` and changed nothing.
 Unless a line names the date and version it was measured on, read it as taken from that source and not yet run live.
+On 2026-12-29, on T3 Code 0.1.19-nightly.20261228.6952, a one-time `schedule_task` was moved to a new time by its ID and then woke its own thread on time, T3 still listed it while it ran, and T3 refused a time that had already passed.
+No lead or coordinator has set a one-time wake in a live task yet.
 
 `tstack.mjs` means `node <tstack skill directory>/scripts/tstack.mjs`.
 
@@ -344,7 +346,7 @@ A lead's prompt, with every `<...>` filled in:
 tstack heartbeat for task <id>, until <predicate>.
 Run node <path to tstack.mjs> status <id>.
 If its lead line names another thread than yours, that lead owns the task: end your turn and change nothing.
-If the human stopped or interrupted you and has not since told you to go on, or status shows the task held or closed, call delete_scheduled_task with the ID in <home>/tasks/<id>/heartbeat.txt, delete that file, and end your turn.
+If the human stopped or interrupted you and has not since told you to go on, or status shows the task held, a hold requested, or the task closed, call delete_scheduled_task with the ID in <home>/tasks/<id>/heartbeat.txt, delete that file, and end your turn.
 Otherwise collect each finished worker that status lists and you have not read, then check the predicate.
 ```
 
@@ -363,14 +365,16 @@ A coordinator's lead has that yes when its brief says the human agreed to check-
 
 Call `schedule_task` with `schedule: { "type": "once", "runAt": "<time>" }`, the title `tstack wake <id> PR <number>`, and the prompt below.
 For `runAt`, use the time that a `settle` or `bot-review` verdict gives after `until`, and two minutes from now for mergeability.
-A new push, comment or review moves that time, so keep one wake for each PR: when `list_scheduled_tasks` still shows yours under that title, pass its ID as `scheduledTaskId` with the new `schedule`.
+A new push, comment or review moves that time, so keep one wake for each PR: when `list_scheduled_tasks` still shows one under that title whose `boundThreadId` is your thread, pass its ID as `scheduledTaskId` with the new `schedule`.
+Never move one bound to another thread, because it would still wake that thread, so set your own.
+T3 refuses a time that has already passed, so when the call fails, run `pr-state` again now and act on its verdict.
 Write no ID file for it, because it runs once and its prompt checks who owns the task before it does anything.
 
 ```text
 tstack one-time wake for task <id>, PR <number>.
 Run node <path to tstack.mjs> status <id>.
 If its <lead or coordinator> line names another thread than yours, end your turn and change nothing.
-If the human stopped or interrupted you and has not since told you to go on, or status shows the task held or closed, end your turn.
+If the human stopped or interrupted you and has not since told you to go on, or status shows the task held, a hold requested, or the task closed, end your turn.
 Otherwise run pr-state on the PR again and act on its verdict.
 ```
 
