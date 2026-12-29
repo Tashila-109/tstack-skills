@@ -659,6 +659,36 @@ test("pr-state waits for a review bot that reviews pushes, and blocks on its fin
 	const restShaped = (r, oid) => ({ ...PR_FIXTURE.reviews[r], author: { login: "reviewer[bot]" }, commit: { oid } });
 	assert.match(prVerdict(fixturePr([restShaped("rabbitFirst", "a1"), restShaped("rabbitSecond", "b2")], recent), now), /^WAITING bot-review: reviewer\[bot\] /);
 
+	const says = (body, login = "coderabbitai", __typename = "Bot") => ({ createdAt: "2026-11-21T10:01:00Z", author: { __typename, login }, body });
+	const range = (sha) => `Reviewing files that changed from the base of the PR and between ${"b2".repeat(20)} and ${sha.repeat(20)}.`;
+	const section = (name, text) => `<!-- ${name}_start -->\n${text}\n<!-- ${name}_end -->`;
+	const status = section("recent_review_status", "No actionable comments were generated in the recent review.");
+	const clean = (sha) => `${status}\n\n${section("recent_review", range(sha))}`;
+	const running = `Currently processing new changes in this PR.\n\n${range("c3")}`;
+	const commented = (...nodes) => prVerdict(fixturePr(twoHeads, { ...recent, comments: { nodes } }), now);
+	const human = says("thanks", "octocat", "User");
+	assert.equal(commented(says(clean("c3")), human), "READY (head c3c3c3c3c3c3)", "a clean pass is only in the bot's summary comment");
+	for (const [why, comment] of [
+		["a review of the head still running names the head too", says(running)],
+		["a review of the head still running above an earlier clean pass", says(`${running}\n\n${clean("b2")}`)],
+		["a clean pass on an earlier head", says(clean("b2"))],
+		["findings that are in no thread", says(section("recent_review", `Architecture findings still apply to this revision.\n\n${range("c3")}`))],
+		["a person quoting the bot", says(clean("c3"), "coderabbitai", "User")],
+		["another bot's clean pass", says(clean("c3"), "other-bot")],
+		["a deleted account", { createdAt: "2026-11-21T10:01:00Z", author: null, body: clean("c3") }],
+	])
+		assert.match(commented(comment, human), /^WAITING bot-review: coderabbitai /, why);
+	assert.match(
+		prVerdict(fixturePr(["rabbitFirst"], { updatedAt: "2026-11-21T11:55:00Z", comments: { nodes: [says(clean("c3"))] } }), now),
+		/^WAITING settle: /,
+		"a clean pass does not cut the settle short",
+	);
+	const cleanBefore = { comments: { nodes: [says(clean("b2"))] } };
+	assert.match(prVerdict(fixturePr(["rabbitFirst"], { ...recent, ...cleanBefore }), now), /^WAITING bot-review: coderabbitai /, "a clean pass on an earlier head still shows that the bot reviews pushes");
+	assert.match(prVerdict(fixturePr(["rabbitFirst", "rabbitOutsideDiff"], cleanBefore), now), /bot-rounds: coderabbitai 3 \(head/, "a clean pass on an earlier head is still a round");
+	const architecture = { ...PR_FIXTURE.reviews.rabbitOutsideDiff, body: "## Review comments\n\n#### Architecture Findings\n\n<summary>The lead can lose a wake.</summary>" };
+	assert.match(prVerdict(fixturePr([architecture]), now), /^BLOCKER bot-findings: comments outside any review thread in coderabbitai PRR_rabbit4 \(architecture\): /);
+
 	const onHead = [...twoHeads, "rabbitReply", "rabbitOutsideDiff"];
 	assert.equal(
 		prVerdict(fixturePr(onHead), now),

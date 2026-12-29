@@ -1332,6 +1332,13 @@ const FAILED_RUN = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILUR
 // Sections of a review bot's review body, such as CodeRabbit's, whose findings are in no review thread.
 // Its "Actionable comments posted" count is not one of them, because those comments are the review's threads.
 const BODY_FINDINGS = /\b(outside diff range|nitpick|duplicate) comments \((\d+)\)/gi;
+// CodeRabbit posts no review when a pass finds nothing. It says so only in its summary comment, which also names the range it read.
+// Both are read from the sections about its last finished pass, because a pass still running names the head in a section above them.
+const LAST_PASS = /<!-- (recent_review(?:_status)?)_start -->[\s\S]*?<!-- \1_end -->/g;
+const CLEAN_PASS = "No actionable comments were generated";
+const PASS_RANGE = /\bbetween [0-9a-f]{40} and ([0-9a-f]{40})\b/;
+// CodeRabbit gives this section of a review no count.
+const ARCHITECTURE_FINDINGS = /^#### Architecture Findings/m;
 const FINDING_NAMES = { "outside diff range": "outside-diff", nitpick: "nitpick", duplicate: "duplicate" };
 // GitHub's compare API lists at most 300 changed files.
 const COMPARE_FILES = 300;
@@ -1341,7 +1348,7 @@ const PR_QUERY = `query($owner: String!, $repo: String!, $n: Int!, $checks: Stri
     __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } }
   reviewThreads(first: 100, after: $threads) { pageInfo { hasNextPage endCursor } nodes { id isResolved path line } }
   files(first: 100, after: $files) { pageInfo { hasNextPage endCursor } nodes { path changeType } }
-  comments(last: 1) { nodes { createdAt } }
+  comments(last: 100) { nodes { createdAt body author { __typename login } } }
   reviews(last: 100, before: $reviews) { pageInfo { hasPreviousPage startCursor } nodes { id submittedAt body author { __typename login } commit { oid } reactionGroups { viewerHasReacted } } }
 } } }`;
 
@@ -1405,17 +1412,26 @@ function readOneHead(read) {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+const isBot = (author) => author?.__typename === "Bot" || Boolean(author?.login?.endsWith("[bot]"));
+
 // What the review bots said on this PR. A bot's pass is a review with a body, because a review with an empty body is a reply in a thread.
+// For a bot that has posted a review, a comment that reports a clean pass is one too, on the head it names.
 // A bot's round count is how many heads it has passed.
 function reviewBots(pr) {
 	const bots = new Map();
 	for (const r of pr.reviews?.nodes ?? []) {
 		const login = r.author?.login;
-		if (!login || !r.body?.trim() || !(r.author.__typename === "Bot" || login.endsWith("[bot]"))) continue;
+		if (!login || !r.body?.trim() || !isBot(r.author)) continue;
 		const bot = bots.get(login) ?? { heads: new Set(), onHead: [] };
 		if (r.commit?.oid) bot.heads.add(r.commit.oid);
 		if (r.commit?.oid === pr.headRefOid) bot.onHead.push(r);
 		bots.set(login, bot);
+	}
+	for (const c of pr.comments?.nodes ?? []) {
+		if (!isBot(c.author)) continue;
+		const pass = (c.body?.match(LAST_PASS) ?? []).join("\n");
+		const to = pass.includes(CLEAN_PASS) && pass.match(PASS_RANGE)?.[1];
+		if (to) bots.get(c.author.login)?.heads.add(to);
 	}
 	// A bot that passed two heads reviews pushes. One that passed a single head, such as the Codex connector, may review only on request.
 	const missing = [...bots].filter(([, b]) => b.heads.size >= 2 && !b.heads.has(pr.headRefOid)).map(([login]) => login);
@@ -1430,6 +1446,7 @@ function reviewBots(pr) {
 				if (!counts.has(name)) counts.set(name, Number(n));
 			}
 			const items = [...counts].filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`);
+			if (ARCHITECTURE_FINDINGS.test(r.body)) items.push("architecture");
 			if (items.length) findings.push(`${login} ${r.id} (${items.join(", ")})`);
 		}
 	return {
@@ -1487,7 +1504,7 @@ export function prVerdict(pr, now = Date.now(), required = [], base) {
 	const pending = [...checks.filter((c) => c.pending).map((c) => c.name), ...required.filter((name) => !reported.has(name)).map((name) => `${name} (required, not started)`)];
 	if (pending.length) return say("WAITING", `checks: ${pending.join(", ")}`);
 	const latest = Math.max(
-		...[commit?.committedDate, pr.updatedAt, pr.comments?.nodes?.[0]?.createdAt, ...(pr.reviews?.nodes ?? []).map((r) => r.submittedAt)].filter(Boolean).map((t) => Date.parse(t)),
+		...[commit?.committedDate, pr.updatedAt, ...(pr.comments?.nodes ?? []).map((c) => c.createdAt), ...(pr.reviews?.nodes ?? []).map((r) => r.submittedAt)].filter(Boolean).map((t) => Date.parse(t)),
 	);
 	const ago = Math.round((now - latest) / 1000);
 	if (bots.missing.length && now - latest < BOT_WAIT_MS)
