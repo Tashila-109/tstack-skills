@@ -79,7 +79,7 @@ Type `/design-principles` in the project, or `$design-principles` in Codex and T
 
 The agent lists the choices you already made, drafts three to seven rules from them, and settles each one with you.
 It keeps some of your past choices aside and has a fresh agent answer them with your principles, so you can see how often it picks what you picked.
-You approve the text before it goes into `PRINCIPLES.md`.
+You approve the text before it goes into `PRINCIPLES.md`, which you can commit or keep private in `.tstack/`.
 
 From then on, every new task's brief names the file.
 A lead decides a product or architecture call itself when a principle plainly picks a side, and lists each of those calls in its report, so you can overrule one before you merge.

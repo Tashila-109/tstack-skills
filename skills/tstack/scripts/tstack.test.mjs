@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -284,6 +284,9 @@ test("a brief names the project's principles and goals only when the files exist
 		assert.ok(both.includes(path), skill);
 		assert.match(readFileSync(path, "utf8"), /^## In a tstack task$/m, "the section the brief sends the lead to");
 	}
+	renameSync(join(dir, "GOALS.md"), join(home, "GOALS.md"));
+	const kept = written("private");
+	assert.ok(kept.includes(`Project goals: ${join(home, "GOALS.md")}.`), "a private file lives in the project home");
 });
 
 test("an away grant never answers a decision on the project's principles or goals", () => {

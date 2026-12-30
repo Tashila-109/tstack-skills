@@ -14,7 +14,7 @@ An idea that is cheap to undo gets a check you can do by reading.
 One that is expensive or hard to undo gets a check you run.
 
 1. **State the claim.**
-   Read `PRINCIPLES.md` and `GOALS.md` at the root of the primary checkout.
+   Read `PRINCIPLES.md` and `GOALS.md`, each at the root of the primary checkout or in its `.tstack/` folder.
    When one is missing, take the goal from the human's words, and say in the result that the verdict rests on them.
    Search the project for what it does today, because the idea may exist already or have been dropped before.
    Then write the idea as a claim that can be wrong: who it helps, what changes for them, and which goal's measure moves by how much.

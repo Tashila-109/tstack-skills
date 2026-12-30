@@ -64,6 +64,7 @@ const GATE_KINDS = new Map([["design", "design-approval"], ["spec", "spec-approv
 // Playbooks that work on PRs that already exist, so their task opens none of its own.
 const EXISTING_PRS = new Set(["babysit", "shipping"]);
 // The project's own rules and measures, each with the skill that says how a task uses it.
+// A committed file lives at the primary checkout's root and a private one in the project home.
 // A brief names the primary checkout's copy, so a task never decides under its own unmerged edit.
 const PROJECT_FILES = [
 	["Project principles", "PRINCIPLES.md", "design-principles"],
@@ -251,7 +252,7 @@ export function brief(home, id, opts) {
 
 	mkdirSync(join(taskDir, "evidence"), { recursive: true });
 	writeFileSync(join(taskDir, "task.json"), `${JSON.stringify(task, null, "\t")}\n`);
-	const projectFiles = PROJECT_FILES.map(([label, file, skill]) => [label, join(dirname(home), file), join(dirname(SKILL_DIR), skill, "SKILL.md")]).filter(([, path]) => existsSync(path));
+	const projectFiles = PROJECT_FILES.map(([label, file, skill]) => [label, [dirname(home), home].map((dir) => join(dir, file)).find(existsSync), join(dirname(SKILL_DIR), skill, "SKILL.md")]).filter(([, path]) => path);
 	const learningsPath = join(home, "learnings.md");
 	const learnings = existsSync(learningsPath) ? readFileSync(learningsPath, "utf8").trim() : "";
 	const lines = [

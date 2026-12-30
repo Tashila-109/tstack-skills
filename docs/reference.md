@@ -38,8 +38,8 @@ Ten skills that agents may invoke on their own have no such file: `chart`, `code
 | `~/.tstack/locks/<name>` | `tstack.mjs lock` | The task and project that hold a shared resource, such as the desktop, a simulator or a port, and since when. |
 | `<project>/.tstack/grants.md` | lead or coordinator, from your words | Standing merge grants, each in the human's words with its date and what it covers. |
 | `<project>/.tstack/learnings.md` | lead or coordinator | One-line lessons, which `tstack.mjs brief` copies into every new brief. |
-| `<project>/PRINCIPLES.md` | the `design-principles` skill, with your approval | The project's own rules for choosing between good options, in order. |
-| `<project>/GOALS.md` | the `project-goals` skill, with your approval | How the project and its parts measure success: each goal's measure, value, target and limit. |
+| `<project>/PRINCIPLES.md`, or `<project>/.tstack/PRINCIPLES.md` when private | the `design-principles` skill, with your approval | The project's own rules for choosing between good options, in order. |
+| `<project>/GOALS.md`, or `<project>/.tstack/GOALS.md` when private | the `project-goals` skill, with your approval | How the project and its parts measure success: each goal's measure, value, target and limit. |
 | `<project>/.tstack/backlog.md` | `tstack.mjs backlog`, at a task's Finish | Follow-ups from finished tasks, one line each with its ID, its text, its source task and the date. A lead deletes the line of an item its task finished. |
 | `<project>/.tstack/autopilot-<name>.md` | coordinator | An autopilot's queue as a table with `Task` and `State` columns, its order, and the human's merge grant in their words. A held item's State starts with `held:`. |
 | `<project>/.tstack/autopilot-<name>-heartbeat.txt` | coordinator, on T3 | The ID of the scheduled task the coordinator armed as the program's check-in. |

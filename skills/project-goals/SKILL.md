@@ -74,4 +74,4 @@ The first goal matters most.
 - When the change can move a goal's measure, run that measure before and after the change, and put both values in the report.
 - When a limit got worse, put it to the human in a `question` decision named `goals-limit` before you ask to merge.
 - When the task serves no goal, say so in the report in one line, and go on.
-- When the task itself writes or changes a goal, a target or a limit, the human approves the text in a `question` decision named `goals`, and the lead commits it.
+- When the task itself writes or changes a goal, a target or a limit, the human approves the text in a `question` decision named `goals`, and the lead saves it as [Where it lives](../design-principles/SKILL.md#where-it-lives) says.

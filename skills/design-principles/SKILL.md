@@ -69,12 +69,16 @@ Process rules such as "write the test first" belong in the project's agent instr
 
 ## Where it lives
 
-`PRINCIPLES.md` and `GOALS.md` live at the root of the primary checkout, where `tstack.mjs brief` finds them.
-Ask the human once whether to commit them or keep them private.
+`tstack.mjs brief` finds `PRINCIPLES.md` and `GOALS.md` in two places, and each file lives in one of them.
+Ask the human which when you write the first one, and keep an existing file where it is.
 
-- **Commit.** Add one line to the project's `AGENTS.md`, or its `CLAUDE.md` when it has no `AGENTS.md`, naming the files that exist: `Before you choose between options a request leaves open, read PRINCIPLES.md and GOALS.md.`
+- **Committed**, at the repository root.
+  A tstack task changes it in its own worktree and commits it.
+  Add one line to the project's `AGENTS.md`, or its `CLAUDE.md` when it has no `AGENTS.md`, naming the files that exist: `Before you choose between options a request leaves open, read PRINCIPLES.md and GOALS.md.`
   That line is how a session outside tstack finds them.
-- **Private.** Add both names to `.git/info/exclude`, and tell the human that only tstack tasks will read the files.
+- **Private**, in the primary checkout's `.tstack/` folder, which stays out of Git once `tstack.mjs exclude` has run.
+  Write it there from any worktree, and never commit it.
+  Tell the human that only tstack tasks and these skills will read it.
 
 ## Keep it current
 
@@ -91,4 +95,4 @@ Change or merge a principle before you add one, and keep at most ten.
 - Where a `principle-*` skill conflicts with the file, the file wins.
 - Name the file as a standards source in each review brief.
 - When the human's answer to a decision would settle later questions, propose it as a principle under the report's `## Follow-ups`.
-- When the task itself writes or changes the file, the human approves the text in a `question` decision named `principles`, and the lead commits it.
+- When the task itself writes or changes the file, the human approves the text in a `question` decision named `principles`, and the lead saves it as [Where it lives](#where-it-lives) says.
