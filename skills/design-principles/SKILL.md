@@ -70,14 +70,15 @@ Process rules such as "write the test first" belong in the project's agent instr
 ## Where it lives
 
 `tstack.mjs brief` finds `PRINCIPLES.md` and `GOALS.md` in two places, and each file lives in one of them.
+`tstack.mjs` means `node <the tstack skill's directory>/scripts/tstack.mjs`; the tstack skill sits beside this one.
 Ask the human which when you write the first one, and keep an existing file where it is.
 
 - **Committed**, at the repository root.
   A tstack task changes it in its own worktree and commits it.
   Add one line to the project's `AGENTS.md`, or its `CLAUDE.md` when it has no `AGENTS.md`, naming the files that exist: `Before you choose between options a request leaves open, read PRINCIPLES.md and GOALS.md.`
   That line is how a session outside tstack finds them.
-- **Private**, in the primary checkout's `.tstack/` folder, which stays out of Git once `tstack.mjs exclude` has run.
-  Write it there from any worktree, and never commit it.
+- **Private**, in the primary checkout's `.tstack/` folder, whose path `tstack.mjs home` prints.
+  Run `tstack.mjs exclude` before you write it, so Git ignores the folder, and never commit it.
   Tell the human that only tstack tasks and these skills will read it.
 
 ## Keep it current
