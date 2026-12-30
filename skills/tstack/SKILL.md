@@ -36,7 +36,7 @@ It owns the facts on disk, and its header lists its commands.
 
 | Role | Owns | Never |
 | --- | --- | --- |
-| lead | one task: intake, its playbook, worktree, branch, stage commits, PR, worker briefs, the seats the human names for this task in its `models.md`, decisions with the human, the merge on the human's word, cleanup, and its lessons | working on a second task, starting a lead except to move or hand off its own task, writing under `<home>` outside its task folder except `learnings.md`, `grants.md` and `backlog.md` |
+| lead | one task: intake, its playbook, worktree, branch, stage commits, PR, worker briefs, the seats the human names for this task in its `models.md`, decisions with the human, the merge on the human's word, cleanup, and its lessons | working on a second task, starting a lead except to move or hand off its own task, writing under `<home>` outside its task folder except `learnings.md`, `grants.md`, `backlog.md`, and a private `PRINCIPLES.md` or `GOALS.md` whose text the human approved |
 | coordinator | an autopilot program: its queue, briefs, launching leads, relaying decisions, audits, merges under the human's grant, cleanup | editing project files, running a task's playbook, delegating workers, deciding for the human |
 | worker | its brief's scope in its checkout, evidence, its result file | Git writes, starting tstack agents, addressing the human |
 
