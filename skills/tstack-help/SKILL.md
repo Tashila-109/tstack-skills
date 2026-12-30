@@ -17,12 +17,12 @@ Read the file you route to before you quote it, and trust it over this map.
 Give the human the public copy of a guide page, as an absolute link.
 The guide is at `https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/<page>.md`, and its pages are:
 - [01-route-work](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/01-route-work.md): one thread per task, and what goes in the prompt;
-- [02-understand](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/02-understand.md): `how`, `why`, `explain`, `recall`, and deep dives into another project;
+- [02-understand](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/02-understand.md): `how`, `why`, `explain`, `recall`, deep dives into another project, and judging an idea before you build it;
 - [03-design](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/03-design.md): `architect`, `arena`, `swarm`, `interrogate`, prototypes, plans;
 - [04-build-and-clean](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/04-build-and-clean.md): the build playbooks and the cleanup;
 - [05-verify-and-ship](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/05-verify-and-ship.md): proof, verification skills, merging;
 - [06-run-while-away](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/06-run-while-away.md): autonomous runs and autopilots;
-- [07-principles](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/07-principles.md): steering by principle name;
+- [07-principles](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/07-principles.md): steering by principle name, and a project's own principles and goals;
 - [08-plan-across-phases](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/08-plan-across-phases.md): multi-phase plan, and the grill, spec and tickets skills;
 - [09-recipes-and-pitfalls](https://github.com/Tashila-109/tstack-skills/blob/main/docs/guide/09-recipes-and-pitfalls.md): prompts to copy and mistakes to avoid.
 
@@ -60,6 +60,9 @@ Read the skill before you recommend it, and give one example prompt.
 | Learn the expert words for what they're building, including words borrowed from neighboring fields, with every cited source checked, and get their description rewritten with them | [reframe](../reframe/SKILL.md) |
 | Draw a system, a data flow, a request path or a data model, from the code or as a design | [chart](../chart/SKILL.md), or the [charting](../tstack/playbooks/charting.md) playbook for charts a second agent checks |
 | See a plan, a finished change, a chart, a comparison or a before and after as a page inline in a T3 thread | [t3-visual](../t3-visual/SKILL.md) |
+| Write the rules this project uses to choose between good options, so leads ask less | [design-principles](../design-principles/SKILL.md) |
+| Write how the project measures success, with a baseline and a target | [project-goals](../project-goals/SKILL.md) |
+| Find out whether an idea is worth building before anyone builds it | the [empirical-research](../tstack/playbooks/empirical-research.md) playbook, or the [skill](../empirical-research/SKILL.md) outside a task |
 | Get findings with no code change | the [investigation](../tstack/playbooks/investigation.md) playbook |
 | Explore another project, or upstream's latest changes, and pick what this one should take | the [deep-dive](../tstack/playbooks/deep-dive.md) playbook |
 | Diagnose a live symptom, or a captured profile, with no fix yet | [runtime-forensics](../tstack/playbooks/runtime-forensics.md) or [trace-forensics](../tstack/playbooks/trace-forensics.md) |
@@ -108,6 +111,12 @@ The `principle-*` skills are indexed in the router, and the human steers with th
   `why` explains the reasons it is shaped that way.
   `explain` runs both and weaves one plain account, for one session.
   `teach` is a different job: a learning workspace over several sessions.
+- `empirical-research` judges one idea and returns build, change, drop or can't tell.
+  The `investigation` playbook answers a question about what exists, or compares options the human already has.
+  The `prototype` playbook settles how something should look or behave once it is worth building.
+- `design-principles` holds one project's own tradeoffs in `PRINCIPLES.md`.
+  The `principle-*` skills hold for any codebase.
+  `automate-me` captures how the human works in every project.
 - `arena` gives every runner the same brief and merges the best parts into one result.
   `swarm` gives each worker its own slice, or races workers, and returns one table.
 - `interrogate` has adversaries on several models try to break the diff, and keeps only findings a run proves.

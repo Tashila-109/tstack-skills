@@ -17,6 +17,11 @@ A lead opens a decision, and only the human answers it, except a `question` the 
 5. Judge a finding's severity yourself, whatever label the reviewer gave it.
    Another path, a rare case, a small cost, or compatibility the accepted intent does not need is a Could, unless it touches correctness of the intended case, security, or data.
    When repairs grew the diff past what the intent needs, cut it back before the next review round.
+6. When the accepted intent leaves a product or architecture call open, look for the answer in the project's `PRINCIPLES.md` and `GOALS.md`, at the paths your brief names.
+   Decide the call yourself only when one principle or the order of the goals plainly picks a side.
+   When two principles conflict, the higher one wins.
+   Give each call you decide this way its own line in `report.md`: the question, what you chose, and the principle or goal.
+   Neither file lets you decide anything else that [What goes to the human](#what-goes-to-the-human) lists.
 
 The implementation worker never decides its own finding.
 Labels such as "correctness", "security" or "required" are evidence about a finding, never authority to widen the task.
@@ -25,7 +30,8 @@ Labels such as "correctness", "security" or "required" are evidence about a find
 
 Open a decision for:
 - a contract expansion: a new guarantee, threat model, subsystem, abstraction, compatibility surface, state machine, monitoring requirement, framework or broader architecture that the accepted intent does not require;
-- a product or architecture call the accepted intent does not settle, and no experiment can;
+- a product or architecture call that the accepted intent, an experiment, and the project's principles and goals all leave open;
+- a change to `PRINCIPLES.md` or `GOALS.md`, in a decision named `principles` or `goals`, and a limit in `GOALS.md` that got worse, in one named `goals-limit`;
 - the same theme of finding coming back round after round, when the fixes keep a questionable abstraction alive;
 - anything destructive, irreversible or security-sensitive;
 - a seat that cannot launch, as [dispatch.md](dispatch.md#seats) says;
@@ -133,6 +139,7 @@ Everything else still waits for the human:
 - every gate;
 - a question your playbook names as an artifact, such as deep-dive's `reuse` and `adopt`;
 - a `review-<label>` or `bot-<pr number>` checkpoint, whose taken answer allows no more rounds;
+- a `principles`, `goals` or `goals-limit` decision;
 - a question about anything destructive, irreversible or security-sensitive;
 - a seat that cannot launch.
 
@@ -152,7 +159,7 @@ Open your reply with each decision you took under it: its question, the option y
 Delete the heartbeat if you armed one for it.
 When the human overrules a taken decision, record their answer in the next free decision file and revise the work it changed.
 
-`tstack.mjs check` refuses a `taken` answer on any kind but `question`, on a question the playbook names and on a checkpoint, and an answer that cites an away grant but does not open with `taken`.
+`tstack.mjs check` refuses a `taken` answer on any kind but `question`, on a question the playbook names, on a checkpoint and on a `principles` or `goals` decision, and an answer that cites an away grant but does not open with `taken`.
 It also refuses a taken answer whose grant is missing or not granted, or whose grant's `## Ended` section does not list it.
 
 A coordinator and the leads it launched take no away grant, because the coordinator never decides for the human.

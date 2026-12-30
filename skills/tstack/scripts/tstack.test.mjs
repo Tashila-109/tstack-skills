@@ -268,6 +268,38 @@ test("every playbook briefs cleanly: steps numbered from 1 and artifacts inside 
 	}
 });
 
+test("a brief names the project's principles and goals only when the files exist", () => {
+	const { dir, home, playbooks } = scratch();
+	const written = (id) => readFileSync(brief(home, id, { playbook: "sample", goal: "g", finish: "f", playbooksDir: playbooks }), "utf8");
+	assert.doesNotMatch(written("none"), /PRINCIPLES\.md|GOALS\.md/);
+	writeFileSync(join(dir, "GOALS.md"), "# Goals\n");
+	const goals = written("goals");
+	assert.ok(goals.includes(`Project goals: ${join(dir, "GOALS.md")}.`), goals);
+	assert.doesNotMatch(goals, /PRINCIPLES\.md/);
+	writeFileSync(join(dir, "PRINCIPLES.md"), "# Principles\n");
+	const both = written("both");
+	assert.ok(both.includes(`Project principles: ${join(dir, "PRINCIPLES.md")}.`), both);
+	for (const skill of ["design-principles", "project-goals"]) {
+		const path = join(HERE, "../..", skill, "SKILL.md");
+		assert.ok(both.includes(path), skill);
+		assert.match(readFileSync(path, "utf8"), /^## In a tstack task$/m, "the section the brief sends the lead to");
+	}
+});
+
+test("an away grant never answers a decision on the project's principles or goals", () => {
+	const { home, task } = started("rules");
+	const decide = (name, answer) => put(task, { [`decisions/${name}.md`]: `# ${name}?\n\nKind: question\n\n## Answer\n\n${answer}\n` });
+	put(task, { "decisions/away.md": "Kind: away\n\n## Answer\n\ngranted\nafk\n" });
+	for (const name of ["principles", "principles-2", "goals", "goals-limit"]) {
+		decide(name, "taken\nadd it, under `decisions/away.md`");
+		assert.throws(() => check(home, "rules"), new RegExp(`decisions/${name}\\.md is about the project's principles or goals, which only the human changes`));
+		decide(name, "answered\nyes, add it");
+		assert.equal(check(home, "rules"), "ok rules: 1 required file present");
+	}
+	decide("goalsetting", "taken\nthe first, under `decisions/away.md`");
+	assert.equal(check(home, "rules"), "ok rules: 1 required file present");
+});
+
 test("a pr-delivery task is done only with babysit evidence", () => {
 	const { home, playbooks } = scratch();
 	writeFileSync(join(playbooks, "plain.md"), "1. Ship it.\n");
