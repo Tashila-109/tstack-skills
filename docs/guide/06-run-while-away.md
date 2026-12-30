@@ -36,6 +36,7 @@ Under that grant it answers its own question decisions with the option it recomm
 Design and spec gates, merges, and anything destructive still wait for you.
 On T3 the lead can also check in on a schedule while you are gone, which T3 allows only when you ask for one.
 Say so as you leave, such as "afk, check in every hour".
+That also lets the lead wake once when a PR's wait for review bots ends, so a finished PR does not sit until the next hourly check.
 Without it, the lead still wakes when a worker finishes, a check on its PR fails, the required checks pass, or someone else comments or reviews.
 
 When you write again, the lead's reply opens with every decision it took while you were away, and the grant ends.

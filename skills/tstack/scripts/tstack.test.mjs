@@ -607,7 +607,7 @@ test("pr-state turns GitHub's state into one verdict, waiting for checks and rev
 	);
 	assert.match(prVerdict(pr({ mergeable: "UNKNOWN", mergeStateStatus: "UNKNOWN" }), now), /^WAITING mergeable-unknown/);
 	assert.match(prVerdict(pr({ updatedAt: "2026-10-14T11:58:00Z" }), now), /^WAITING settle: .*120s ago/, "a force-push of an old commit still settles");
-	assert.match(prVerdict(pr({ reviews: { nodes: [{ submittedAt: "2026-10-14T11:57:00Z" }] } }), now), /^WAITING settle: .*180s ago/);
+	assert.match(prVerdict(pr({ reviews: { nodes: [{ submittedAt: "2026-10-14T11:57:00Z" }] } }), now), /^WAITING settle: .*180s ago, and review bots get 10 minutes, until 2026-10-14T12:07:00\.000Z \(head/, "the wait names its end, so a one-time wake can be set for it");
 	assert.match(prVerdict(pr({ mergeStateStatus: "BEHIND" }), now), /^BLOCKER behind-base/);
 	assert.match(prVerdict(pr({ reviewDecision: "REVIEW_REQUIRED", mergeStateStatus: "BLOCKED" }), now), /^WAITING review-required/);
 	assert.match(prVerdict(pr({ mergeStateStatus: "BLOCKED" }), now), /^BLOCKER merge-blocked/);
@@ -646,7 +646,7 @@ test("pr-state waits for a review bot that reviews pushes, and blocks on its fin
 	const twoHeads = ["codexOnOpen", "rabbitFirst", "humanReply", "rabbitSecond"];
 	assert.equal(
 		prVerdict(fixturePr(twoHeads, recent), now),
-		"WAITING bot-review: coderabbitai reviewed earlier heads but not this one yet; the last push, comment, review or edit was 720s ago, and bots get 20 minutes (head c3c3c3c3c3c3)",
+		"WAITING bot-review: coderabbitai reviewed earlier heads but not this one yet; the last push, comment, review or edit was 720s ago, and bots get 20 minutes, until 2026-11-21T12:08:00.000Z (head c3c3c3c3c3c3)",
 		"past the settle, a bot that reviewed two heads still gets its own wait",
 	);
 	assert.match(prVerdict(fixturePr([...twoHeads, "rabbitReply"], recent), now), /^WAITING bot-review: coderabbitai /, "a reply in a thread is not a review of the head");

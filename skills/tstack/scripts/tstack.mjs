@@ -1523,9 +1523,10 @@ export function prVerdict(pr, now = Date.now(), required = [], base) {
 		...[commit?.committedDate, pr.updatedAt, ...(pr.comments?.nodes ?? []).map((c) => c.createdAt), ...(pr.reviews?.nodes ?? []).map((r) => r.submittedAt)].filter(Boolean).map((t) => Date.parse(t)),
 	);
 	const ago = Math.round((now - latest) / 1000);
+	const until = (ms) => new Date(latest + ms).toISOString();
 	if (bots.missing.length && now - latest < BOT_WAIT_MS)
-		return say("WAITING", `bot-review: ${bots.missing.join(", ")} reviewed earlier heads but not this one yet; the last push, comment, review or edit was ${ago}s ago, and bots get ${BOT_WAIT_MS / 60000} minutes`);
-	if (now - latest < SETTLE_MS) return say("WAITING", `settle: the last push, comment, review or edit was ${ago}s ago, and review bots get ${SETTLE_MS / 60000} minutes`);
+		return say("WAITING", `bot-review: ${bots.missing.join(", ")} reviewed earlier heads but not this one yet; the last push, comment, review or edit was ${ago}s ago, and bots get ${BOT_WAIT_MS / 60000} minutes, until ${until(BOT_WAIT_MS)}`);
+	if (now - latest < SETTLE_MS) return say("WAITING", `settle: the last push, comment, review or edit was ${ago}s ago, and review bots get ${SETTLE_MS / 60000} minutes, until ${until(SETTLE_MS)}`);
 	if (pr.mergeable === "UNKNOWN" || pr.mergeStateStatus === "UNKNOWN") return say("WAITING", "mergeable-unknown: GitHub is still computing whether it merges");
 	if (pr.mergeStateStatus === "BEHIND") return say("BLOCKER", "behind-base: merge the base branch in");
 	if (pr.reviewDecision === "REVIEW_REQUIRED") return say("WAITING", "review-required: a human must review");
