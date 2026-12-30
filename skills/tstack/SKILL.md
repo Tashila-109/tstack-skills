@@ -36,7 +36,7 @@ It owns the facts on disk, and its header lists its commands.
 
 | Role | Owns | Never |
 | --- | --- | --- |
-| lead | one task: intake, its playbook, worktree, branch, stage commits, PR, worker briefs, the seats the human names for this task in its `models.md`, decisions with the human, the merge on the human's word, cleanup, and its lessons | working on a second task, starting a lead except to move or hand off its own task, writing under `<home>` outside its task folder except `learnings.md`, `grants.md` and `backlog.md` |
+| lead | one task: intake, its playbook, worktree, branch, stage commits, PR, worker briefs, the seats the human names for this task in its `models.md`, decisions with the human, the merge on the human's word, cleanup, and its lessons | working on a second task, starting a lead except to move or hand off its own task, writing under `<home>` outside its task folder except `learnings.md`, `grants.md`, `backlog.md`, and a private `PRINCIPLES.md` or `GOALS.md` whose text the human approved |
 | coordinator | an autopilot program: its queue, briefs, launching leads, relaying decisions, audits, merges under the human's grant, cleanup | editing project files, running a task's playbook, delegating workers, deciding for the human |
 | worker | its brief's scope in its checkout, evidence, its result file | Git writes, starting tstack agents, addressing the human |
 
@@ -132,6 +132,7 @@ These hold for every role, whatever a playbook says.
 
 The report opens with who the work is for and what changes for them, then what the next maintainer inherits.
 It names each principle you applied and the decision it changed, citing only principles whose `SKILL.md` you read during this task.
+It also lists each call you decided under the project's own `PRINCIPLES.md` or `GOALS.md`, as [decisions.md](references/decisions.md#what-a-lead-decides-alone) says.
 Above its last two headings, one `Visual:` line names the page you show the human at Finish, or says why there is none, as [references/visuals.md](references/visuals.md) says.
 It ends with `## Remember`, short lessons a later task in this project should know, and `## Follow-ups`, one list item per out-of-scope fix you propose, or a line saying there are none.
 
@@ -215,7 +216,7 @@ A lead applies these whatever its playbook says.
 A worker applies the ones that need no delegation and names the rest in its result.
 
 - Every worker brief, PR `## Why` and final report opens with the human's goal.
-- A fork you could settle by running something → prototype it per the Prototype playbook (`playbooks/prototype.md`) instead of asking. A read-only Investigation answers from the evidence instead. Put only a product or preference call no experiment can settle to the human, with the decide verb.
+- A fork you could settle by running something → prototype it per the Prototype playbook (`playbooks/prototype.md`) instead of asking. A read-only Investigation answers from the evidence instead. Put only a product or preference call that neither an experiment nor the project's principles and goals can settle to the human, with the decide verb.
 - Code → name the data shape first, per **principle-model-the-domain**. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**. Agent-facing prose also follows the authoring-a-skill playbook.
 - Before commit → remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits. Before review → **no-comments**.
@@ -320,6 +321,7 @@ Take the first row that fits, because rows run from the most specific request to
 | A read-only sweep that ranks spreading anti-patterns and proposes the strongest fix for each. Brief it as a scout. | `gardener` | Adapted |
 | A runtime symptom (leak, idle-CPU spin, glitch) to diagnose from live instrumentation. The deliverable is a diagnosis, not a fix. Brief it as a scout. | `runtime-forensics` | As written |
 | A captured profiling artifact (cpuprofile, trace, spindump, heap snapshot) to diagnose after the fact. Brief it as a scout. | `trace-forensics` | As written |
+| An idea, a request or a claim to judge before anyone builds it ("should we add X", "is X worth it", "would X help"). Brief it as a scout. | `empirical-research` | Adapted |
 | A read-only question: how does X work, why was Y built this way, are we sure about Z, should we do X or Y. Brief it as a scout. | `investigation` | Adapted |
 | A queue of independent PRs to build, verify and merge under one grant from the human. | `autopilot-full` | Coordinator's program |
 | A queue of changes to build and verify as PRs the human lands ("autopilot, don't merge"). | `autopilot-stack` | Coordinator's program |

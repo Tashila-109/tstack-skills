@@ -70,3 +70,27 @@ And one meta principle:
   `correct` applies it to a whole repo, as [Recipes and pitfalls](09-recipes-and-pitfalls.md) shows.
 
 Skim the list now, and come back when an agent does something one of these names would have prevented.
+
+## Write your project's own principles
+
+The 24 hold for any codebase.
+They cannot say whether your project puts exact results before fast ones, so a lead asks you.
+Type `/design-principles` in the project, or `$design-principles` in Codex and T3, or `/skill:design-principles` in Pi.
+
+The agent lists the choices you already made, drafts three to seven rules from them, and settles each one with you.
+It keeps some of your past choices aside and has a fresh agent answer them with your principles, so you can see how often it picks what you picked.
+You approve the text before it goes into `PRINCIPLES.md`, which you can commit or keep private in `.tstack/`.
+
+From then on, every new task's brief names the file.
+A lead decides a product or architecture call itself when a principle plainly picks a side, and lists each of those calls in its report, so you can overrule one before you merge.
+Merges, anything irreversible or security-sensitive, and a wider scope still come to you.
+Only you change the file, even when you told a lead you are away.
+
+## Say how the project measures success
+
+Type `/project-goals`, or `$project-goals`, or `/skill:project-goals`.
+The agent settles one to five goals with you and writes them to `GOALS.md`.
+Each goal has a command that measures it, today's value from a real run, a target, and a limit on what must not get worse.
+A task that can move a goal reports the value before and after, and asks you before a merge that makes a limit worse.
+
+Write the principles and goals early, then change them when you overrule a lead or answer the same question twice.

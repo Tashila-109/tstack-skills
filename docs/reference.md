@@ -38,11 +38,13 @@ Ten skills that agents may invoke on their own have no such file: `chart`, `code
 | `~/.tstack/locks/<name>` | `tstack.mjs lock` | The task and project that hold a shared resource, such as the desktop, a simulator or a port, and since when. |
 | `<project>/.tstack/grants.md` | lead or coordinator, from your words | Standing merge grants, each in the human's words with its date and what it covers. |
 | `<project>/.tstack/learnings.md` | lead or coordinator | One-line lessons, which `tstack.mjs brief` copies into every new brief. |
+| `<project>/PRINCIPLES.md`, or `<project>/.tstack/PRINCIPLES.md` when private | the `design-principles` skill, with your approval | The project's own rules for choosing between good options, in order. |
+| `<project>/GOALS.md`, or `<project>/.tstack/GOALS.md` when private | the `project-goals` skill, with your approval | How the project and its parts measure success: each goal's measure, value, target and limit. |
 | `<project>/.tstack/backlog.md` | `tstack.mjs backlog`, at a task's Finish | Follow-ups from finished tasks, one line each with its ID, its text, its source task and the date. A lead deletes the line of an item its task finished. |
 | `<project>/.tstack/autopilot-<name>.md` | coordinator | An autopilot's queue as a table with `Task` and `State` columns, its order, and the human's merge grant in their words. A held item's State starts with `held:`. |
 | `<project>/.tstack/autopilot-<name>-heartbeat.txt` | coordinator, on T3 | The ID of the scheduled task the coordinator armed as the program's check-in. |
 | `<project>/.tstack/tasks/<id>/task.json` | `tstack.mjs brief` | The frozen playbook steps and the artifacts each step must write. |
-| `<project>/.tstack/tasks/<id>/brief.md` | `tstack.mjs brief` | The goal, the finish, the design source and delivery answers when it was given them, the steps, and the learnings. |
+| `<project>/.tstack/tasks/<id>/brief.md` | `tstack.mjs brief` | The goal, the finish, the design source and delivery answers when it was given them, the steps, the paths of the project's `PRINCIPLES.md` and `GOALS.md` when they exist, and the learnings. |
 | `<project>/.tstack/tasks/<id>/lead.txt` | the lead, and whoever launches it | A lead's T3 thread ID or Herdr agent name and tab, and its worktree. |
 | `<project>/.tstack/tasks/<id>/coordinator.txt` | coordinator | The T3 thread ID or Herdr agent name the task's lead reports to. A new coordinator writes its own. |
 | `<project>/.tstack/tasks/<id>/launch.md` | lead, on the standalone runtime | The launch block you send as the first message of the task's new session. |
@@ -152,7 +154,7 @@ The lead picks one per task from the [router's intake table](../skills/tstack/SK
 
 | Status | Playbooks |
 | --- | --- |
-| Adapted, so `check` enforces the `Artifact:` paths each names; `pr` delivery adds opening-a-pr's and `evidence/babysit.md` | deep-dive, investigation, gardener, charting, multi-phase-plan, babysit, shipping, bug-fix, feature, refactoring, takeover, modernize, figure-it-out, opening-a-pr |
+| Adapted, so `check` enforces the `Artifact:` paths each names; `pr` delivery adds opening-a-pr's and `evidence/babysit.md` | deep-dive, empirical-research, investigation, gardener, charting, multi-phase-plan, babysit, shipping, bug-fix, feature, refactoring, takeover, modernize, figure-it-out, opening-a-pr |
 | As written with `Artifact:` lines, so `check` enforces the files they name | runtime-forensics, trace-forensics, prototype, visual-parity, eval, authoring-a-skill, hillclimb, perf-issue, autonomous-run |
 | As written, so `check` enforces only `report.md` | session-pickup, pause-safely, worktree-cleanup |
 | Run by a coordinator across several tasks | autopilot-full, autopilot-stack |
@@ -165,7 +167,7 @@ Ask `tstack-help` what a skill does and when to use it.
 | --- | --- |
 | Router and setup | `tstack`, `tstack-setup`, `tstack-help` |
 | Understand | `how`, `why`, `explain`, `chart`, `recall`, `teach`, `in-your-own-words`, `ketchup`, `sharpen`, `reframe` |
-| Plan | `grilling`, `grill-with-docs`, `domain-modeling`, `codebase-design`, `to-spec`, `to-tickets` |
+| Plan | `design-principles`, `project-goals`, `empirical-research`, `grilling`, `grill-with-docs`, `domain-modeling`, `codebase-design`, `to-spec`, `to-tickets` |
 | Design | `architect`, `arena`, `swarm`, `interrogate`, `figure-it-out` |
 | Build and clean | `tdd`, `no-comments`, `unslop`, `technical-writing`, `typescript-best-practices`, `blast-radius`, `benchmark-checklist` |
 | Review and verify | `two-axis-review`, `thermo-review`, `thermo-nuclear-review`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill` |

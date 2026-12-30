@@ -121,6 +121,19 @@ Then it rewrites your description with the new words.
 Send the rewrite, or run `/sharpen` on it.
 The [reframe](../../skills/reframe/SKILL.md) skill runs only when you type it.
 
+## Judge an idea before you build it
+
+```text
+$tstack should we add offline editing? Judge it before anyone builds it.
+```
+
+The [Empirical research playbook](../../skills/tstack/playbooks/empirical-research.md) restates the idea as a claim that can be wrong, and checks it against your project's [principles and goals](07-principles.md#write-your-projects-own-principles) when it has them.
+It tests the assumption the idea most depends on, by reading when that is enough and by running something when it is not.
+Before it runs anything, it writes down which result means build, change or drop.
+You get one verdict with its evidence, and the strongest evidence against it.
+Nothing in your project changes, and a "build" verdict gives you the line that starts the task.
+Outside a task, type `/empirical-research` with the idea, or `$empirical-research` in Codex and T3, or `/skill:empirical-research` in Pi.
+
 ## Why this comes first
 
 The Feature and Refactoring playbooks start by running `how` over the code they touch.
